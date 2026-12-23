@@ -4319,13 +4319,37 @@ function adminPines() {
   });
   function fila(p) {
     var quitar = h("button", { class: "btn ghost small danger", type: "button", text: "Quitar" });
-    quitar.addEventListener("click", function () {
-      if (!confirmarEnLinea(quitar)) return;
-      SB.from("pines").delete().eq("id", p.id).then(function (r) {
+    function borrar() {
+      return SB.from("pines").delete().eq("id", p.id).then(function (r) {
         if (r.error) throw r.error;
         try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
         return Promise.all([cargarPines(), loadAll()]);
-      }).then(render, function (e) { quitar.disabled = false; quitar.textContent = "Quitar"; alertInline(quitar, errMsg(e)); });
+      });
+    }
+    if (enArchivo(p)) quitar.addEventListener("click", function () {
+      if (!confirmarEnLinea(quitar)) return;
+      borrar().then(render, function (e) { quitar.disabled = false; quitar.textContent = "Quitar"; alertInline(quitar, errMsg(e)); });
+    });
+    // Músico actual: elegir por qué se quita; si se fue o falleció, el pin pasa al archivo
+    else quitar.addEventListener("click", function () {
+      var acts = quitar.parentNode, item = acts.parentNode;
+      acts.style.display = "none";
+      var caja = h("div", { class: "pin-elegir" }); item.appendChild(caja);
+      var st2 = h("small", { class: "muted", role: "status" });
+      function opcion(txt, cls, fn) {
+        return h("button", { type: "button", class: "btn small " + cls, text: txt, onclick: function (ev) {
+          [].forEach.call(caja.querySelectorAll("button"), function (x) { x.disabled = true; }); st2.textContent = "Guardando…";
+          fn().then(render, function (e) {
+            [].forEach.call(caja.querySelectorAll("button"), function (x) { x.disabled = false; });
+            st2.textContent = /musico_id|null value|not-null/i.test((e && e.message) || "") ? "Falta ejecutar supabase/pines-archivo.sql en Supabase." : errMsg(e);
+          });
+        } });
+      }
+      caja.replaceChildren.apply(caja, [h("span", { class: "pin-q", text: "¿Por qué se quita?" }),
+        opcion("Se fue de la banda", "ghost", function () { return guardarPin(p.id, { musico_id: null, nombre: p.nombre || "" }); }),
+        opcion("Falleció", "ghost", function () { return guardarPin(p.id, { musico_id: null, nombre: p.nombre || "", fallecido: true }); }),
+        opcion("Borrar el pin (fue un error)", "ghost danger", borrar),
+        h("button", { type: "button", class: "btn small ghost", text: "Cancelar", onclick: function () { render(); } }), st2]);
     });
     var ocultar = h("button", { class: "btn ghost small", type: "button", text: p.oculto ? "Mostrar en la web" : "Ocultar" });
     ocultar.addEventListener("click", function () {
@@ -4358,7 +4382,7 @@ function adminPines() {
   var lista = h("div", null,
     actuales.length ? h("div", { class: "alist" }, actuales.map(fila)) : h("div", { class: "empty" }, h("p", { text: "Ningún músico actual tiene el pin." })),
     h("h3", { class: "pin-arch-h", text: "Archivo (" + archivo.length + ")" }),
-    h("p", { class: "muted small", text: "Quienes ya no están en la banda. Si se borra la ficha de alguien con pin, su pin pasa aquí solo." }),
+    h("p", { class: "muted small", text: "Quienes ya no están en la banda. Al pulsar «Quitar» en un músico actual puedes pasarlo aquí; y si se borra la ficha de alguien con pin, su pin pasa aquí solo." }),
     archivo.length ? h("div", { class: "alist" }, archivo.map(fila)) : h("div", { class: "empty" }, h("p", { text: "El archivo está vacío." })));
   return h("div", null,
     h("div", { class: "row-head" }, h("h2", { text: "Pin de plata" })),

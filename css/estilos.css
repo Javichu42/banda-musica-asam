@@ -1954,3 +1954,8 @@ button.pin-av { cursor: zoom-in; }
 .pin-item.is-oculto { opacity: .7; }
 .pin-oc { margin-left: 8px; font-size: .75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); color: var(--muted); }
 .pin-item .acts { flex-wrap: wrap; justify-content: flex-end; }
+.pin-q { font-weight: 700; font-size: .88rem; align-self: center; margin-right: 4px; }
+.pin-item { flex-wrap: wrap; }
+.pin-item .t { min-width: 180px; }
+.pin-elegir { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--line); }
+.pin-elegir small { flex-basis: 100%; }
