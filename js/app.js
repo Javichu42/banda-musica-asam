@@ -2553,7 +2553,8 @@ function musicosPage(sub) {
   else { tab = "agenda"; body = areaAgenda(); crumbs = [[null, "Agenda"]]; }
   return [cabeceraArea(), areaShell(tab, body, crumbs)];
 }
-function cabeceraArea() { return headSize(pageHead("Músicos", "Área de músicos", null, "verde"), "head-compact"); }
+// El área se ve como una app: sin la cabecera «Área de músicos» ni el pentagrama (el nombre ya está en la barra de arriba)
+function cabeceraArea() { return null; }
 function notFound(msg) { return h("div", { class: "empty" }, h("p", { text: msg })); }
 function areaShell(tab, body, crumbs) {
   var me = myMusico(), nov = PRIV.loaded ? novedades().filter(function (n) { return n.nuevo; }).length : 0;
