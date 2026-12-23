@@ -2257,3 +2257,7 @@ button.pin-av { cursor: zoom-in; }
 }
 .ini-row:has(.ans-menu:not([hidden])), .ini-hero:has(.ans-menu:not([hidden])) { z-index: 20; }
 .ini-week, .ini-rows { overflow: visible; }
+/* Conciertos: degradado del color de la respuesta (de la izquierda hacia el centro) en vez de relleno entero */
+.ev-card.tipo-actuaciones { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 26%, var(--surface)) 0%, color-mix(in srgb, var(--tc) 8%, var(--surface)) 45%, var(--surface) 80%); }
+.ini-week .ini-row.tipo-actuaciones { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 26%, var(--surface)) 0%, color-mix(in srgb, var(--tc) 8%, var(--surface)) 45%, var(--surface) 80%); }
+.ini-hero.tipo-actuaciones .ini-hero-foot { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 22%, transparent) 0%, transparent 70%); }
