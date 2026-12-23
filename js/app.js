@@ -787,7 +787,9 @@ PAGES.historia = function () {
 };
 
 function personAvatar(p, color, cls) {
-  if (p.foto) return h("img", { class: (cls || "avatar") + " photo", src: blobUrl(p.foto), alt: "Foto de " + (p.nombre || ""), loading: "lazy" });
+  var foto = p.user_id ? fotoDeUsuario(p.user_id) : p.foto;
+  if (foto) p = Object.assign({}, p, { foto: foto });
+  if (foto) return h("img", { class: (cls || "avatar") + " photo", src: blobUrl(p.foto), alt: "Foto de " + (p.nombre || ""), loading: "lazy" });
   return h("div", { class: cls || "avatar", style: "background:" + colorVar(p.color || color) }, initials(p.nombre));
 }
 function directorFeature(match, color, label) {
@@ -838,9 +840,10 @@ function plantilla(formacion, alt) {
     list.length ? h("div", { class: "sections" }, groups.map(function (g) {
       return h("div", { class: "sect" }, h("h3", null, g.name, h("small", { text: String(g.items.length) })),
         h("ul", null, g.items.map(function (m) {
-          var av = m.foto
-            ? h("button", { type: "button", class: "mus-av", "aria-label": "Ver foto de " + m.nombre, onclick: function () { openLightbox({ asset: m.foto, titulo: m.nombre + (m.instrumento ? " · " + m.instrumento : "") }); } },
-                h("img", { src: blobUrl(m.foto), alt: "", loading: "lazy" }))
+          var fpub = fotoPublica(m);
+          var av = fpub
+            ? h("button", { type: "button", class: "mus-av", "aria-label": "Ver foto de " + m.nombre, onclick: function () { openLightbox({ asset: fpub, titulo: m.nombre + (m.instrumento ? " · " + m.instrumento : "") }); } },
+                h("img", { src: blobUrl(fpub), alt: "", loading: "lazy" }))
             : h("span", { class: "mus-av", "aria-hidden": "true", text: initials(m.nombre) });
           return h("li", null, av, h("div", { class: "mus-name" }, h("span", { text: m.nombre }), isJefe(m) ? h("span", { class: "jefe", text: "Jefe de sección" }) : null));
         })));
@@ -914,8 +917,17 @@ PAGES.direccion = function () {
   ];
 };
 
+// Profesorado: quien tiene cuenta de profesor/a sale solo; los añadidos a mano (sin cuenta) se suman
+function profesoradoPublico() {
+  var cuentas = DATA.musicos.filter(function (m) { return m.user_id && m.profesor; }).map(function (m) {
+    var manual = DATA.profesores.filter(function (d) { return norm(d.nombre) === norm(m.nombre); })[0] || {};
+    return { nombre: m.nombre, especialidad: manual.especialidad || m.especialidad || "", bio: manual.bio || "", color: manual.color, foto: fotoPublica(m), orden: manual.orden != null && manual.orden !== "" ? Number(manual.orden) : 500 };
+  });
+  var sinCuenta = DATA.profesores.filter(function (d) { return !cuentas.some(function (c) { return norm(c.nombre) === norm(d.nombre); }); });
+  return cuentas.concat(sinCuenta).sort(function (a, b) { return (Number(a.orden) || 999) - (Number(b.orden) || 999) || String(a.nombre).localeCompare(String(b.nombre), "es"); });
+}
 function teacherGrid() {
-  var list = DATA.profesores.slice().sort(byOrden);
+  var list = profesoradoPublico();
   if (!list.length) return emptyBox("Todavía no hay profesores añadidos.", "profesores");
   return h("div", { class: "teachers" }, list.map(function (p) {
     return h("article", { class: "tcard" },
@@ -1125,7 +1137,7 @@ var SCHEMAS = {
     { k: "instrumento", l: "Instrumento", type: "datalist", list: INSTRUMENTOS, help: "Elige de la lista o escribe otro instrumento. Si es el director de la banda y no toca, déjalo vacío." },
     { k: "voz", l: "Voz", ph: "1, 2, 3…", help: "Opcional. Decide qué particella le llega (por ejemplo, Clarinete 2). Vacío: recibe todas las voces de su instrumento." },
     { k: "cargo", l: "Cargo", type: "select", options: [["Músico", "Músico"], ["Jefe de sección", "Jefe de sección"], ["Director", "Director (recibe el guion)"]] },
-    { k: "foto", l: "Foto", type: "images", single: true, help: "Opcional. Mejor una foto en la que se vea bien la cara." },
+    { k: "foto", l: "Foto", type: "images", single: true, help: "Solo para quien no tiene cuenta. Quien tiene cuenta pone su foto en su Perfil y elige si se ve en la web." },
     { k: "orden", l: "Orden dentro de su instrumento", type: "number", help: "Opcional. El jefe de sección aparece siempre el primero." }],
     title: function (d) { return d.nombre; },
     sub: function (d) { return [d.instrumento + (d.voz ? " " + d.voz + "º" : ""), isJefe(d) ? "Jefe de sección" : /director/i.test(d.cargo || "") ? "Director" : "", d.user_id ? "🔑 con cuenta (" + (d.usuario || "") + ")" : ""].filter(Boolean).join(" · "); },
@@ -1134,7 +1146,7 @@ var SCHEMAS = {
     group: function (d) { return (d.formacion || "") + " · " + (d.instrumento || "Otros"); } }
 };
 var TABS_JUNTA = [["tareas", "📋 Tareas", null], ["reuniones", "🗓️ Reuniones", null], ["solicitudes", "📝 Altas de socio", null], ["sanciones", "⚖️ Sanciones", "sanciones"], ["personas", "👥 Personas y accesos", "cuentas"], ["cargos", "🏛️ Cargos", "cuentas"]];
-var TABS = [["directiva", "Directiva"], ["directores", "Directores"], ["profesores", "Profesorado"], ["historia", "Historia"], ["musicos", "Músicos"], ["eventos", "Eventos"], ["noticias", "Noticias"], ["enlaces", "Enlaces y redes"], ["fotos", "Galería"], ["escuela", "Escuela"], ["socio", "Hacerse socio"], ["contacto", "Contacto"], ["pie", "Pie de página"]].concat(TABS_JUNTA);
+var TABS = [["directiva", "Directiva"], ["directores", "Directores"], ["profesores", "Profesorado"], ["historia", "Historia"], ["musicos", "Músicos"], ["eventos", "Eventos"], ["noticias", "Noticias"], ["enlaces", "Enlaces y redes"], ["fotos", "Galería"], ["perfiles", "Fotos de perfil"], ["escuela", "Escuela"], ["socio", "Hacerse socio"], ["contacto", "Contacto"], ["pie", "Pie de página"]].concat(TABS_JUNTA);
 SCHEMAS.historia = { label: "Historia", singular: "hito", fields: [
     { k: "anio", l: "Año o etiqueta", req: true, ph: "1984" },
     { k: "detalle", l: "Fecha o detalle", ph: "24 de diciembre" },
@@ -1313,6 +1325,7 @@ PAGES.admin = function (tab) {
     h("p", { class: "muted", text: (MI_CARGO ? "Tu cargo es «" + MI_CARGO + "». " : "") + ("Para esta sección hace falta el permiso «" + permNombre(esJunta ? (TABS_JUNTA.filter(function (j) { return j[0] === tab; })[0] || [])[2] : "web") + "».") + " Si lo necesitas, pídeselo a quien gestiona las cuentas." }),
     h("div", { class: "form-acts" }, h("a", { class: "btn ghost small", href: "#admin", text: "Ir al Panel de la directiva" })));
   else if (tab === "fotos") body = adminFotos();
+  else if (tab === "perfiles") body = adminFotosPerfil();
   else if (tab === "contacto") body = adminContacto();
   else if (tab === "pie") body = adminPie();
   else if (tab === "socio") body = adminSocio();
@@ -2198,7 +2211,8 @@ function loadPrivate() {
     optional(SB.from("valoraciones").select("obra_id,user_id,estrellas")),
     optional(SB.from("peticiones").select("id,obra_id,user_id,autor,instrumento,voz,mensaje,creado").order("creado")),
     optional(SB.from("sugerencias").select("id,user_id,autor,anonima,categoria,texto,leida,creado").order("creado")),
-    SB.from("sanciones").select("*").order("fecha", { ascending: false }).order("creado", { ascending: false }).then(function (x) { return x; }, function (e) { return { error: e }; })
+    SB.from("sanciones").select("*").order("fecha", { ascending: false }).order("creado", { ascending: false }).then(function (x) { return x; }, function (e) { return { error: e }; }),
+    cargarFotosPrivadas()
   ]).then(function (r) {
     r.slice(0, 4).forEach(check);
     var an = [], ob = [], pa = [], prog = {}, rri = null;
@@ -4034,15 +4048,32 @@ function areaSugerencias() {
    PERFIL
    ===================================================================== */
 /* ---------- Foto de perfil (cada persona sube la suya) ---------- */
-var MI_FOTO = "";
+var MI_FOTO = "", MI_FOTO_PUB = false, MI_FOTO_OCULTA = false;
+// FOTOS: fotos de perfil para el área privada (uid → {foto, publica, oculta…}); FOTOS_PUB: las que puede ver cualquiera (uid → foto)
+var FOTOS = null, FOTOS_PUB = null;
+function cargarFotosPrivadas() {
+  if (!SB || !SESSION) { FOTOS = null; return Promise.resolve(); }
+  return SB.from("fotos_perfil").select("*").then(function (r) {
+    if (r.error) { FOTOS = null; return; }
+    FOTOS = {}; (r.data || []).forEach(function (f) { FOTOS[f.user_id] = f; });
+  }, function () { FOTOS = null; });
+}
+// Foto que sale en la web pública: la de perfil solo si la persona lo ha elegido (las de quien no tiene cuenta, las sube la directiva)
+function fotoPublica(p) {
+  if (!p) return "";
+  if (p.user_id) return FOTOS_PUB ? (FOTOS_PUB[p.user_id] || "") : (p.foto || "");
+  return p.foto || "";
+}
 function miAvatar(me, cls) {
-  var foto = (me && me.foto) || MI_FOTO;
+  var foto = MI_FOTO_OCULTA ? "" : (MI_FOTO || (FOTOS && SESSION && FOTOS[SESSION.user.id] && FOTOS[SESSION.user.id].foto) || (me && me.foto) || "");
   if (foto) return h("img", { class: cls + " photo", src: blobUrl(foto), alt: "Tu foto" });
   return me ? personAvatar(me, "azul", cls) : h("span", { class: cls, text: initials(displayName()) });
 }
 // Foto de cualquier cuenta (ficha de músico, fila de la directiva o lista de cuentas)
 function fotoDeUsuario(uid) {
   if (!uid) return "";
+  if (FOTOS) { var fp = FOTOS[uid]; if (fp && fp.foto && !fp.oculta) return fp.foto; if (fp && fp.oculta) return ""; }
+  if (FOTOS_PUB && FOTOS_PUB[uid]) return FOTOS_PUB[uid];
   var m = DATA.musicos.filter(function (x) { return x.user_id === uid && x.foto; })[0]; if (m) return m.foto;
   var d = DIRECTIVA.list.filter(function (x) { return x.user_id === uid && x.foto; })[0]; if (d) return d.foto;
   var c = CUENTAS.list.filter(function (x) { return x.user_id === uid && x.foto; })[0]; if (c) return c.foto;
@@ -4072,7 +4103,7 @@ function prepararFoto(file) {
 }
 function fotoPerfilBox(me) {
   var st = h("small", { class: "pf-foto-st", role: "status" });
-  var anterior = (me && me.foto) || MI_FOTO;
+  var anterior = MI_FOTO || (FOTOS && SESSION && FOTOS[SESSION.user.id] && FOTOS[SESSION.user.id].foto) || (me && me.foto) || "";
   var input = h("input", { type: "file", accept: "image/*", id: "pf-foto-in", class: "sr-only" });
   input.addEventListener("change", function () {
     var f = input.files && input.files[0]; if (!f) return;
@@ -4107,6 +4138,71 @@ function fotoPerfilBox(me) {
   return h("div", { class: "pf-foto" },
     h("label", { class: "pf-foto-btn", for: "pf-foto-in", title: "Cambiar tu foto" }, miAvatar(me, "pf-av"), h("span", { class: "pf-cam", "aria-hidden": "true", text: "📷" })),
     input, h("div", { class: "pf-foto-acts" }, h("label", { class: "linkish", for: "pf-foto-in", text: anterior ? "Cambiar foto" : "Poner foto" }), quitar), st);
+}
+// «Mostrar mi foto en la web»: cada persona decide si su foto sale en la plantilla, la Junta o el Profesorado
+function fotoPublicaBox() {
+  var st = h("small", { class: "muted", role: "status" });
+  var mia = FOTOS && SESSION ? FOTOS[SESSION.user.id] : null;
+  var pub = mia ? mia.publica === true : MI_FOTO_PUB, oculta = mia ? mia.oculta === true : MI_FOTO_OCULTA;
+  function poner(v) {
+    if (v === pub) return;
+    st.textContent = "Guardando…";
+    SB.rpc("mi_foto_publica", { p_publica: v }).then(function (r) {
+      if (r && r.error) throw r.error;
+      MI_FOTO_PUB = v; if (mia) mia.publica = v;
+      try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+      return Promise.all([loadAll(), cargarFotosPrivadas()]);
+    }).then(render, function (e) {
+      st.textContent = /mi_foto_publica|function|schema cache/i.test((e && e.message) || "") ? "Todavía no se puede: falta ejecutar supabase/fotos-perfil.sql en Supabase." : ((e && e.message) || "No se ha podido guardar.");
+    });
+  }
+  function op(v, txt) { return h("button", { type: "button", class: "seg-op", "aria-pressed": String(pub === v), onclick: function () { poner(v); }, text: txt }); }
+  return h("div", { class: "pf-pub" },
+    h("div", { class: "pf-pub-q" }, h("strong", { text: "Mostrar mi foto de perfil en la web pública" }),
+      h("small", { class: "muted", text: "Sale en la plantilla de músicos, en la Junta Directiva o en el Profesorado. Dentro del área privada se ve siempre." })),
+    h("div", { class: "seg-sn", role: "group", "aria-label": "Mostrar mi foto en la web" }, op(true, "Sí"), op(false, "No")),
+    oculta ? h("p", { class: "pf-pub-oc", text: "La directiva ha ocultado tu foto: no se ve en la web ni en el área. Pon otra foto o habla con la directiva." }) : null,
+    !MI_FOTO && !(mia && mia.foto) && pub ? h("small", { class: "muted", text: "Aún no tienes foto: cuando la pongas, saldrá en la web." }) : null,
+    st);
+}
+// Contenido web › Fotos de perfil: la directiva puede ocultar una foto que no sea adecuada
+function nombreDeUsuario(uid) {
+  var m = DATA.musicos.filter(function (x) { return x.user_id === uid; })[0]; if (m) return m.nombre;
+  var j = (JUNTA_CARGOS || []).filter(function (x) { return x.user_id === uid; })[0]; if (j) return j.nombre;
+  var c = (CUENTAS.list || []).filter(function (x) { return x.id === uid || x.user_id === uid; })[0]; if (c) return c.nombre || c.usuario;
+  return "Cuenta sin ficha";
+}
+function adminFotosPerfil() {
+  if (FOTOS === null) {
+    if (SB && SESSION) cargarFotosPrivadas().then(function () { if (location.hash.indexOf("#admin-perfiles") === 0 && FOTOS !== null) render(); });
+    return h("div", { class: "notice" }, h("h3", { text: "Fotos de perfil" }), h("p", { class: "muted", text: "Cargando… Si no aparece nada, falta ejecutar supabase/fotos-perfil.sql en Supabase." }));
+  }
+  var st = statusEl();
+  var list = Object.keys(FOTOS).map(function (k) { return FOTOS[k]; }).filter(function (f) { return f.foto; })
+    .map(function (f) { return Object.assign({ nombre: nombreDeUsuario(f.user_id) }, f); })
+    .sort(function (a, b) { return (b.oculta - a.oculta) || String(a.nombre).localeCompare(String(b.nombre), "es"); });
+  function cambiar(f, v, btn) {
+    btn.disabled = true; st.textContent = "Guardando…";
+    SB.rpc("ocultar_foto", { p_user: f.user_id, p_oculta: v }).then(function (r) {
+      if (r && r.error) throw r.error;
+      try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+      return Promise.all([cargarFotosPrivadas(), loadAll()]);
+    }).then(render, function (e) { btn.disabled = false; st.textContent = (e && e.message) || "No se ha podido cambiar."; });
+  }
+  var nPub = list.filter(function (f) { return f.publica && !f.oculta; }).length;
+  return h("div", { class: "fp-admin" },
+    h("div", { class: "row-head" }, h("h2", { text: "Fotos de perfil" })),
+    h("p", { class: "muted", text: "Son las fotos que cada persona pone en su Perfil. Cada uno decide si la suya sale en la web pública (ahora salen " + nPub + " de " + list.length + "). Si una foto no es adecuada, ocúltala: deja de verse en la web y en el área hasta que la vuelvas a mostrar." }),
+    st,
+    list.length ? h("ul", { class: "fp-list" }, list.map(function (f) {
+      var btn = h("button", { type: "button", class: "btn small " + (f.oculta ? "primary" : "ghost danger"), text: f.oculta ? "Volver a mostrar" : "Ocultar foto" });
+      btn.addEventListener("click", function () { cambiar(f, !f.oculta, btn); });
+      return h("li", { class: "fp-item" + (f.oculta ? " is-oculta" : "") },
+        h("img", { src: blobUrl(f.foto), alt: "", loading: "lazy" }),
+        h("div", { class: "fp-info" }, h("strong", { text: f.nombre }),
+          h("small", { class: "muted", text: f.oculta ? "Oculta por la directiva" + (f.oculta_por ? " (" + f.oculta_por + ")" : "") : (f.publica ? "Se ve en la web pública" : "Solo en el área privada") })),
+        btn);
+    })) : h("p", { class: "muted", text: "Nadie ha puesto todavía foto de perfil." }));
 }
 function areaPerfil() {
   var me = myMusico(), st = statusEl(), t = todayStr();
@@ -4147,6 +4243,7 @@ function areaPerfil() {
       h("div", null, h("h1", { text: me ? me.nombre : displayName() }),
         h("p", { class: "muted", text: me ? (soloProfesor(me) ? fichaTxt(me) : [INST.canonical(me.instrumento) + (me.voz ? " " + vocesTxt([INST.normVoz(me.voz)]) : ""), me.formacion, isJefe(me) ? "Jefe de sección" : isDirectorM(me) ? "Dirección" : "", esProfesor(me) ? "Profesor/a" : ""].filter(Boolean).join(" · ")) : "Administración: ves todas las convocatorias y partituras" })),
       h("button", { class: "btn ghost small", type: "button", style: "margin-left:auto", text: "Cerrar sesión", onclick: function () { cerrarSesion(); } })),
+    fotoPublicaBox(),
     stats,
     h("div", { class: "admin-grid" },
       h("div", { class: "cbox" },
@@ -5305,15 +5402,16 @@ function check(res) { if (res && res.error) throw res.error; return res; }
 var CACHE_KEY = "asam-contenido-v1";
 // Junta directiva pública: personas con cargo (menos Administrador general). null = aún no disponible
 var JUNTA_CARGOS = null;
-function cacheContenido() { try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); if (c && c.rows) { aplicarContenido(c.rows); if (c.junta) JUNTA_CARGOS = c.junta; return true; } } catch (e) {} return false; }
+function cacheContenido() { try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); if (c && c.rows) { aplicarContenido(c.rows); if (c.junta) JUNTA_CARGOS = c.junta; if (c.fotos) FOTOS_PUB = c.fotos; return true; } } catch (e) {} return false; }
 function loadAll() {
   var junta = SB.rpc("directiva_publica").then(function (r) { return r && !r.error && Array.isArray(r.data) ? r.data : null; }, function () { return null; });
-  return Promise.all([SB.from("contenido").select("coleccion,id,datos"), junta]).then(function (rs) {
+  var fotos = SB.rpc("fotos_publicas").then(function (r) { if (!r || r.error || !Array.isArray(r.data)) return null; var m = {}; r.data.forEach(function (f) { m[f.user_id] = f.foto; }); return m; }, function () { return null; });
+  return Promise.all([SB.from("contenido").select("coleccion,id,datos"), junta, fotos]).then(function (rs) {
     var res = rs[0];
     check(res);
-    JUNTA_CARGOS = rs[1];
+    JUNTA_CARGOS = rs[1]; FOTOS_PUB = rs[2];
     aplicarContenido(res.data || []);
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), rows: res.data || [], junta: JUNTA_CARGOS })); } catch (e) {}
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), rows: res.data || [], junta: JUNTA_CARGOS, fotos: FOTOS_PUB })); } catch (e) {}
   });
 }
 // Lista de la Junta para la página Dirección: la de los cargos si existe; si no, la que se escribió a mano
@@ -5332,7 +5430,7 @@ function juntaPublica() {
   if (!JUNTA_CARGOS || !JUNTA_CARGOS.length) return { auto: false, list: DATA.directiva.slice().sort(byOrden) };
   var auto = JUNTA_CARGOS.map(function (p) {
     var manual = DATA.directiva.filter(function (d) { return norm(d.nombre) === norm(p.nombre); })[0] || {};
-    return { nombre: p.nombre, cargo: manual.cargo || p.cargo, orden: p.orden, foto: p.foto || manual.foto || "", bio: manual.bio || "" };
+    return { nombre: p.nombre, cargo: manual.cargo || p.cargo, orden: p.orden, foto: p.foto || "", bio: manual.bio || "" };
   });
   // Miembros añadidos a mano (sin cuenta) que no coinciden con nadie con cuenta
   var sinCuenta = DATA.directiva.filter(function (d) { return !JUNTA_CARGOS.some(function (p) { return norm(p.nombre) === norm(d.nombre); }); })
@@ -5419,7 +5517,7 @@ function refreshAdmin() {
   if (!SESSION) { IS_ADMIN = false; PERMS = []; MI_CARGO = ""; ASSETS = null; updateNav(); return Promise.resolve(); }
   function done() { ASSETS = can("web") ? ASSETS_ADAPTER : null; updateNav(); }
   return SB.rpc("mis_permisos").then(function (r) {
-    if (!r.error && r.data) { IS_ADMIN = r.data.admin === true; PERMS = IS_ADMIN ? (r.data.permisos || []) : []; MI_CARGO = r.data.cargo || ""; MI_FOTO = r.data.foto || ""; return done(); }
+    if (!r.error && r.data) { IS_ADMIN = r.data.admin === true; PERMS = IS_ADMIN ? (r.data.permisos || []) : []; MI_CARGO = r.data.cargo || ""; MI_FOTO = r.data.foto || ""; MI_FOTO_PUB = r.data.foto_publica === true; MI_FOTO_OCULTA = r.data.foto_oculta === true; return done(); }
     // Base de datos sin cargos todavía (falta supabase/directiva.sql): todo administrador puede todo
     return SB.rpc("es_admin").then(function (r2) { IS_ADMIN = !r2.error && r2.data === true; PERMS = IS_ADMIN ? ["web", "musica", "cuentas"] : []; MI_CARGO = ""; done(); });
   }).catch(function () { IS_ADMIN = false; PERMS = []; ASSETS = null; updateNav(); });

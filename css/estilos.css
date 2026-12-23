@@ -1911,3 +1911,19 @@ body.in-area > footer { display: none; }
 }
 .perm.p-sanciones { color: #b02a20; background: color-mix(in srgb, #d63a2f 10%, var(--surface)); }
 
+
+/* Fotos de perfil: mostrar en la web sí/no y moderación de la directiva */
+.pf-pub { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 4px 0 18px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.pf-pub-q { display: grid; gap: 2px; flex: 1 1 260px; }
+.seg-sn { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 3px; }
+.seg-sn .seg-op { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 600; padding: 6px 18px; border-radius: 999px; cursor: pointer; }
+.seg-sn .seg-op[aria-pressed="true"] { background: var(--azul); color: var(--on-accent); }
+.pf-pub-oc { flex-basis: 100%; margin: 0; padding: 8px 12px; border-radius: 10px; background: #fff3e0; color: #8a4b00; font-size: .92rem; }
+.pf-pub > small.muted:not(:first-child) { flex-basis: 100%; }
+.fp-list { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+.fp-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.fp-item img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: none; }
+.fp-item.is-oculta img { filter: grayscale(1) blur(3px); opacity: .6; }
+.fp-info { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.fp-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.btn.danger { color: #b3261e; border-color: #e7b4b0; }

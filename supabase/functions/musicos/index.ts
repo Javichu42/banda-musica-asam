@@ -165,6 +165,12 @@ Deno.serve(async (req: Request) => {
         cur.directiva = { cargo_id: a.cargo_id, desde: a.creado };
         map.set(a.user_id, cur);
       }
+      // Fotos de perfil (tabla fotos_perfil; si aún no existe, se usan las antiguas)
+      const { data: fps, error: fpe } = await admin.from("fotos_perfil").select("user_id, foto, oculta");
+      if (!fpe) for (const f of fps || []) {
+        const cur = map.get(f.user_id);
+        if (cur) cur.foto = f.oculta ? "" : (f.foto || "");
+      }
       // Correos y últimos accesos de todas las cuentas en pocas peticiones (de 1000 en 1000)
       const usuarios = new Map<string, { email?: string; last_sign_in_at?: string | null }>();
       for (let page = 1; page <= 20; page++) {
