@@ -2304,3 +2304,26 @@ button.pin-av { cursor: zoom-in; }
 /* Ausente (sin marcar) más discreto que presente */
 .pase-row.pr-no { border-color: var(--line); background: var(--surface); }
 .pase-row.pr-no .pr-mark { background: color-mix(in srgb, var(--danger) 18%, var(--surface-2)); color: var(--danger); }
+/* Encuestas */
+.encuestas { display: grid; gap: 12px; margin-bottom: 22px; }
+.encuestas h2 { margin: 0; }
+.encuesta { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--azul); border-radius: 18px; padding: 16px; display: grid; gap: 8px; }
+.encuesta.pendiente { border-left-color: var(--naranja); }
+.encuesta.cerrada { opacity: .8; border-left-color: var(--line); }
+.encuesta h3 { margin: 0; }
+.encuesta .an-meta a { font-weight: 700; color: var(--azul); }
+.enc-ops { display: grid; gap: 8px; margin-top: 2px; }
+.enc-op { position: relative; isolation: isolate; overflow: hidden; width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; padding: 11px 14px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); color: var(--fg); font: inherit; font-weight: 600; cursor: pointer; }
+.enc-op::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: color-mix(in srgb, var(--azul) 18%, transparent); z-index: -1; transition: width .3s; }
+.enc-op.mia { border-color: var(--verde); }
+.enc-op.mia::before { background: color-mix(in srgb, var(--verde) 22%, transparent); }
+.enc-op:disabled { cursor: default; }
+.enc-check { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: .8rem; font-weight: 800; color: #fff; }
+.enc-op.mia .enc-check { background: var(--verde); border-color: var(--verde); }
+.enc-t { flex: 1; min-width: 0; }
+.enc-n { flex: none; font-size: .8rem; color: var(--muted); font-weight: 700; }
+.enc-quien { margin: 2px 0 0 36px; font-size: .84rem; }
+.enc-quien summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.enc-quien p { margin: 4px 0 0; }
+.enc-new { justify-self: start; }
+.enc-form { max-width: 560px; }

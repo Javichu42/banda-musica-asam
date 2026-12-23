@@ -2348,7 +2348,9 @@ function loadPrivate() {
     optional(SB.from("peticiones").select("id,obra_id,user_id,autor,instrumento,voz,mensaje,creado").order("creado")),
     optional(SB.from("sugerencias").select("id,user_id,autor,anonima,categoria,texto,leida,creado").order("creado")),
     SB.from("sanciones").select("*").order("fecha", { ascending: false }).order("creado", { ascending: false }).then(function (x) { return x; }, function (e) { return { error: e }; }),
-    cargarFotosPrivadas()
+    cargarFotosPrivadas(),
+    SB.from("encuestas").select("*").order("creado", { ascending: false }).then(function (x) { return x; }, function (e) { return { error: e }; }),
+    optional(SB.from("encuesta_votos").select("encuesta_id,user_id,opciones"))
   ]).then(function (r) {
     r.slice(0, 4).forEach(check);
     var an = [], ob = [], pa = [], prog = {}, rri = null;
@@ -2366,7 +2368,8 @@ function loadPrivate() {
     var val = {}; (r[4].data || []).forEach(function (v) { (val[v.obra_id] = val[v.obra_id] || {})[v.user_id] = v.estrellas; });
     if (IS_ADMIN && !DIRECTIVA.loaded && !DIRECTIVA.loading) loadDirectiva();
     PRIV = { loaded: true, loading: false, anuncios: an, obras: ob, partes: pa, asist: asist, pase: pase, coments: com, valor: val, peticiones: r[5].data || [], sugerencias: r[6].data || [], programas: prog,
-      rri: rri, sanciones: (r[7] && !r[7].error && r[7].data) || [], sancionesError: r[7] && r[7].error ? errMsg(r[7].error) : "", error: "" };
+      rri: rri, sanciones: (r[7] && !r[7].error && r[7].data) || [], sancionesError: r[7] && r[7].error ? errMsg(r[7].error) : "", error: "",
+      encuestas: (r[9] && !r[9].error && r[9].data) || [], encuestasFalta: !!(r[9] && r[9].error), votos: (function () { var v = {}; ((r[10] && r[10].data) || []).forEach(function (x) { (v[x.encuesta_id] = v[x.encuesta_id] || {})[x.user_id] = Array.isArray(x.opciones) ? x.opciones : []; }); return v; })() };
   }, function (e) { PRIV.loading = false; PRIV.loaded = true; PRIV.error = (e && e.message) || "No se han podido cargar los datos."; });
 }
 function reloadPrivate() { return loadPrivate().then(render); }
@@ -2579,7 +2582,7 @@ function areaShell(tab, body, crumbs) {
   var slot = document.getElementById("top-area"); if (slot) slot.replaceChildren(top); TOP_SET = true;
   return h("section", { class: "area-app" + (simulando() ? " simulating" : "") },
     h("nav", { class: "area-tabs" + (areaTabs().length > 5 ? " seis" : ""), "aria-label": "Secciones del área de músicos" }, h("div", { class: "wrap" }, areaTabs().map(function (t) {
-      var badge = t[0] === "avisos" ? nov : t[0] === "agenda" ? pend : t[0] === "administrar" ? (can("musica") ? PRIV.peticiones.length : 0) : t[0] === "mas" ? masBadge() : 0;
+      var badge = t[0] === "avisos" ? nov + (PRIV.loaded ? encuestasPendientes().length : 0) : t[0] === "agenda" ? pend : t[0] === "administrar" ? (can("musica") ? PRIV.peticiones.length : 0) : t[0] === "mas" ? masBadge() : 0;
       // Naranja: «Administrar» reúne lo que puedes gestionar por tu cargo (partituras y avisos)
       var conPermiso = t[0] === "administrar";
       var actual = t[0] === "mas" ? (tab === "sugerencias" || tab === "rri" || tab === "mas") : t[0] === "administrar" ? (tab === "gestion") : t[0] === tab;
@@ -2682,6 +2685,7 @@ function areaInicio() {
   // En el ordenador, los avisos a la izquierda (como en la Agenda)
   return h("div", { class: "ag-layout ini-layout" }, h("aside", { class: "ag-side", "aria-label": "Avisos" }, avisosSide()), h("div", { class: "ini" },
     simulando() ? null : pushBanner(),
+    encuestasPendientes().length ? h("a", { class: "ag-pend ini-pend", href: "#musicos-avisos" }, icon("duda"), encuestasPendientes().length === 1 ? "Tienes 1 encuesta sin responder." : "Tienes " + encuestasPendientes().length + " encuestas sin responder.") : null,
     pend.length ? h("a", { class: "ag-pend ini-pend", href: "#musicos-agenda" }, icon("duda"), pend.length === 1 ? "Tienes 1 convocatoria sin responder." : "Tienes " + pend.length + " convocatorias sin responder.") : null,
     hero,
     semanas.map(function (g) {
@@ -3295,7 +3299,7 @@ function areaEvento(e, tab) {
   if (tab === "repertorio") body = eventoRepertorio(e, obras);
   else if (tab === "lista" && puedePasarLista()) { body = eventoPaseLista(e, conv); tab = "miembros"; }
   else if (tab === "miembros") body = eventoMiembros(e, conv);
-  else { tab = "detalles"; body = AREA.editEv === e.id && can("musica") ? eventoEditForm(e) : eventoDetalles(e); }
+  else { tab = "detalles"; body = AREA.editEv === e.id && can("musica") ? eventoEditForm(e) : h("div", null, eventoDetalles(e), encuestasSeccion(e.id)); }
   return h("div", { class: "ev-detail" },
     h("a", { class: "back", href: "#musicos-agenda" }, icon("atras"), "Agenda"),
     bannerEvento(e),
@@ -4283,6 +4287,97 @@ function deleteObra(o, b) {
 /* =====================================================================
    AVISOS (anuncios y novedades)
    ===================================================================== */
+/* ===================== Encuestas («¿Vas en el bus?») ===================== */
+function puedeEncuestas() { return !simulando() && (esDirectiva() || can("musica")); }
+function encuestaParaMi(enc, me) {
+  if (enc.evento_id) { var ev = getEvento(enc.evento_id); return !!ev && (IS_ADMIN || convocado(ev, me)); }
+  return IS_ADMIN || anuncioParaMi({ destinatarios: enc.destinatarios }, me);
+}
+function misVotos(enc) { return SESSION ? (((PRIV.votos || {})[enc.id] || {})[SESSION.user.id] || null) : null; }
+function encuestasPendientes() {
+  var me = myMusico(); if (!me) return [];
+  return (PRIV.encuestas || []).filter(function (x) { return !x.cerrada && encuestaParaMi(x, me) && !misVotos(x); });
+}
+function votar(enc, opcion, btn) {
+  if (simBlock(btn)) return;
+  var mios = (misVotos(enc) || []).slice(), i = mios.indexOf(opcion);
+  if (enc.multiple) { if (i >= 0) mios.splice(i, 1); else mios.push(opcion); }
+  else mios = i >= 0 ? [] : [opcion];
+  if (btn) btn.disabled = true;
+  var q = mios.length ? SB.from("encuesta_votos").upsert({ encuesta_id: enc.id, user_id: SESSION.user.id, opciones: mios, actualizado: new Date().toISOString() })
+    : SB.from("encuesta_votos").delete().eq("encuesta_id", enc.id).eq("user_id", SESSION.user.id);
+  q.then(check).then(function () { var v = PRIV.votos[enc.id] = PRIV.votos[enc.id] || {}; if (mios.length) v[SESSION.user.id] = mios; else delete v[SESSION.user.id]; render(); },
+    function (e) { if (btn) btn.disabled = false; alert2(btn, errMsg(e)); });
+}
+function encuestaCard(enc) {
+  var votos = (PRIV.votos || {})[enc.id] || {}, mios = misVotos(enc) || [], me = myMusico();
+  var uids = Object.keys(votos), total = uids.length;
+  var ev = enc.evento_id ? getEvento(enc.evento_id) : null;
+  function nombre(uid) { var m = DATA.musicos.filter(function (x) { return x.user_id === uid; })[0]; return m ? m.nombre : nombreDeUsuario(uid); }
+  var opts = (Array.isArray(enc.opciones) ? enc.opciones : []).map(function (o) {
+    var quien = uids.filter(function (u) { return (votos[u] || []).indexOf(o) >= 0; });
+    var pct = total ? Math.round(100 * quien.length / total) : 0, mia = mios.indexOf(o) >= 0;
+    var b = h("button", { type: "button", class: "enc-op" + (mia ? " mia" : ""), "aria-pressed": mia ? "true" : "false", disabled: enc.cerrada || !me || null, style: "--p:" + pct + "%" },
+      h("span", { class: "enc-check", "aria-hidden": "true", text: mia ? "✓" : "" }), h("span", { class: "enc-t", text: o }), h("span", { class: "enc-n", text: quien.length + (total ? " · " + pct + "%" : "") }));
+    b.addEventListener("click", function () { votar(enc, o, b); });
+    return h("div", { class: "enc-op-w" }, b,
+      puedeEncuestas() && quien.length ? h("details", { class: "enc-quien" }, h("summary", { text: "Quién (" + quien.length + ")" }), h("p", { text: quien.map(nombre).sort(function (x, y) { return x.localeCompare(y, "es"); }).join(", ") })) : null);
+  });
+  var acts = null;
+  if (puedeEncuestas()) {
+    var cerrar = h("button", { class: "btn ghost small", type: "button", text: enc.cerrada ? "Reabrir" : "Cerrar la encuesta" });
+    cerrar.addEventListener("click", function () { cerrar.disabled = true; SB.from("encuestas").update({ cerrada: !enc.cerrada }).eq("id", enc.id).then(check).then(reloadPrivate, function (e) { cerrar.disabled = false; alert2(cerrar, errMsg(e)); }); });
+    var borrar = deleteButton(function (b) { SB.from("encuestas").delete().eq("id", enc.id).then(check).then(reloadPrivate, function (e) { b.disabled = false; b.textContent = "Borrar"; alert2(b, errMsg(e)); }); });
+    acts = h("div", { class: "acts" }, cerrar, borrar);
+  }
+  return h("article", { class: "encuesta" + (enc.cerrada ? " cerrada" : "") + (me && !enc.cerrada && !mios.length ? " pendiente" : "") },
+    h("div", { class: "an-meta" },
+      h("span", { class: "pill", text: enc.cerrada ? "Cerrada" : "Encuesta" }),
+      ev ? h("a", { href: "#musicos-evento~" + ev.id, text: ev.titulo + " · " + fechaIni(ev) }) : h("span", { text: enc.destinatarios && enc.destinatarios !== "Todos" ? "Solo " + enc.destinatarios : "Para todos" })),
+    h("h3", { text: enc.pregunta }),
+    h("small", { class: "muted", text: (enc.multiple ? "Puedes marcar varias. " : "") + (total === 1 ? "1 respuesta" : total + " respuestas") + (enc.cerrada ? "" : (mios.length ? " · toca otra vez para cambiar" : "")) }),
+    h("div", { class: "enc-ops" }, opts), acts);
+}
+function encuestaForm(eventoId, alCerrar) {
+  var st = statusEl();
+  var preg = h("input", { type: "text", id: "enc-preg", maxlength: "200", placeholder: "¿Vas en el bus?" });
+  var ops = h("textarea", { id: "enc-ops", rows: 3, placeholder: "Una opción por línea" }); ops.value = "Sí, voy en el bus\nNo, voy por mi cuenta";
+  var multi = h("input", { type: "checkbox", id: "enc-multi" });
+  var t = todayStr(), prox = DATA.eventos.filter(function (e) { return e.fecha >= t; }).sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; }).slice(0, 40);
+  var evSel = h("select", { id: "enc-ev" }, h("option", { value: "", text: "Ninguno (encuesta general)" }), prox.map(function (e) { return h("option", { value: e.id, text: e.titulo + " · " + fechaIni(e), selected: e.id === eventoId || null }); }));
+  var dest = h("select", { id: "enc-dest" }, ["Todos", "Banda", "Bandín", "Profesorado"].map(function (d) { return h("option", { value: d, text: d === "Todos" ? "Todos" : "Solo " + d }); }));
+  var destF = h("div", { class: "field" }, h("label", { for: "enc-dest", text: "Para" }), dest, h("small", { text: "Si la encuesta es de un evento, la ven sus convocados." }));
+  var btn = h("button", { class: "btn primary", type: "submit", text: "Crear encuesta" });
+  var form = h("form", { class: "aform enc-form", novalidate: true, style: "position:static" }, h("h3", { text: "Nueva encuesta" }),
+    h("div", { class: "field" }, h("label", { for: "enc-preg", text: "Pregunta *" }), preg),
+    h("div", { class: "field" }, h("label", { for: "enc-ops", text: "Opciones *" }), ops, h("small", { text: "Una por línea (al menos dos)." })),
+    h("label", { class: "check", for: "enc-multi" }, multi, " Se pueden marcar varias opciones"),
+    h("div", { class: "field" }, h("label", { for: "enc-ev", text: "Evento" }), evSel), destF,
+    h("div", { class: "form-acts" }, btn, alCerrar ? h("button", { class: "btn ghost", type: "button", text: "Cancelar", onclick: alCerrar }) : null), st);
+  function verDest() { destF.hidden = !!evSel.value; } evSel.addEventListener("change", verDest); verDest();
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var lista = ops.value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean).filter(function (x, i, a) { return a.indexOf(x) === i; });
+    if (!preg.value.trim()) { setStatus(st, "Escribe la pregunta.", false); return; }
+    if (lista.length < 2) { setStatus(st, "Pon al menos dos opciones.", false); return; }
+    btn.disabled = true; btn.textContent = "Creando…";
+    SB.from("encuestas").insert({ pregunta: preg.value.trim(), opciones: lista, multiple: multi.checked, evento_id: evSel.value || null, destinatarios: evSel.value ? "Todos" : dest.value, autor: displayName() }).then(check)
+      .then(function () { AREA.nuevaEnc = null; return reloadPrivate(); }, function (e) { btn.disabled = false; btn.textContent = "Crear encuesta"; setStatus(st, /encuestas|relation|schema cache/i.test((e && e.message) || "") ? "Falta ejecutar supabase/encuestas.sql en Supabase." : errMsg(e), false); });
+  });
+  return form;
+}
+// Sección de encuestas: en Avisos (todas las mías) o en un evento (las de ese evento)
+function encuestasSeccion(eventoId) {
+  var me = myMusico();
+  var lista = (PRIV.encuestas || []).filter(function (x) { return eventoId ? x.evento_id === eventoId : encuestaParaMi(x, me); })
+    .sort(function (a, b) { return (a.cerrada - b.cerrada) || ((b.creado || "") < (a.creado || "") ? -1 : 1); });
+  var abierto = AREA.nuevaEnc === (eventoId || "general");
+  var nuevo = puedeEncuestas() ? (abierto ? encuestaForm(eventoId, function () { AREA.nuevaEnc = null; render(); })
+    : h("button", { class: "btn ghost small enc-new", type: "button", text: "+ Nueva encuesta" + (eventoId ? " para este evento" : ""), onclick: function () { AREA.nuevaEnc = eventoId || "general"; render(); } })) : null;
+  if (!lista.length && !nuevo) return null;
+  if (PRIV.encuestasFalta && puedeEncuestas()) nuevo = h("p", { class: "muted small", text: "Para crear encuestas falta ejecutar supabase/encuestas.sql en Supabase." });
+  return h("section", { class: "encuestas" }, h("h2", { text: "Encuestas" }), lista.map(encuestaCard), nuevo);
+}
 function areaAvisos() {
   var me = myMusico(), nov = novedades();
   var list = PRIV.anuncios.filter(function (a) { return IS_ADMIN || anuncioParaMi(a, me); })
@@ -4295,6 +4390,7 @@ function areaAvisos() {
       return h("a", { class: "nov-row" + (n.nuevo ? " nuevo" : ""), href: "#musicos-obra~" + n.o.id }, obraCover(n.o, "xs"),
         h("div", null, h("b", { text: n.o.titulo }), h("small", { text: (IS_ADMIN ? "Subida el " : "Ya tienes tu partitura · ") + fmtLong(String(n.fecha).slice(0, 10)) })), n.nuevo ? h("span", { class: "new-dot", text: "Nuevo" }) : null);
     })) : null,
+    encuestasSeccion(null),
     h("section", null, h("h2", { text: "Anuncios" }),
       list.length ? h("div", { class: "anuncios" }, list.map(function (a) { var c = anuncioCard(a, false); if (nov.some(function (n) { return n.a === a && n.nuevo; })) c.classList.add("nuevo"); return c; }))
         : h("div", { class: "empty" }, h("p", { text: "Todavía no hay anuncios." }))));
