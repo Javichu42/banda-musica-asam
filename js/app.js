@@ -807,8 +807,12 @@ function directoresPublicos() {
   return manual.concat(solo).sort(byOrden);
 }
 function directorFeature(match, color, label) {
-  var d = directoresPublicos().filter(function (x) { return match.test(x.cargo || ""); })[0];
-  if (!d) return can("web") ? emptyBox("Añade al director desde Administración para que aparezca aquí.", "directores") : null;
+  // Todos los directores de esa formación salen en grande, uno debajo de otro
+  var ds = directoresPublicos().filter(function (x) { return match.test(x.cargo || ""); });
+  if (!ds.length) return can("web") ? emptyBox("Añade al director desde Administración para que aparezca aquí.", "directores") : null;
+  return ds.map(function (d) { return unDirector(d, color, label); });
+}
+function unDirector(d, color, label) {
   return h("article", { class: "dfeature" },
     h("div", { class: "dphoto" }, d.foto
       ? h("img", { src: blobUrl(d.foto), alt: "Foto de " + d.nombre })
@@ -845,7 +849,8 @@ function groupByInstrument(list) {
   return groups;
 }
 function plantilla(formacion, alt) {
-  var list = DATA.musicos.filter(function (m) { return m.formacion === formacion || m.formacion === "Banda y Bandín"; });
+  // Los directores no van en la plantilla: salen en grande arriba
+  var list = DATA.musicos.filter(function (m) { return (m.formacion === formacion || m.formacion === "Banda y Bandín") && !isDirectorM(m); });
   var groups = groupByInstrument(list);
   return h("section", { class: "block" + (alt ? " alt" : "") }, h("div", { class: "wrap" },
     h("div", { class: "row-head" }, h("div", null, h("h2", { text: "Músicos" + (formacion === "Bandín" ? " promesa" : "") }),
