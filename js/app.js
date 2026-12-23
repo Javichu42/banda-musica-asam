@@ -4879,7 +4879,9 @@ function cuentaRow(c) {
           m && m.formacion && m.formacion !== "Profesorado" ? h("span", { class: "role r-mus", text: m.formacion }) : null,
           m && (/director/i.test(m.cargo || "") || m.instrumento === "Dirección") ? h("span", { class: "role r-dirm", text: "Director musical" }) : null,
           c.profesor ? h("span", { class: "role r-prof", text: "Profesor/a" }) : null,
-          d ? h("span", { class: "role r-dir", text: cg ? cg.nombre : d.cargo_id }) : null),
+          d ? h("span", { class: "role r-dir", text: cg ? cg.nombre : d.cargo_id }) : null,
+          // Permisos extra del cargo: solo un «+» (al pasar el ratón dice cuáles)
+          d && cg && (cg.permisos || []).length ? h("span", { class: "perm p-mas", title: "Permisos: " + cg.permisos.map(permNombre).join(", "), "aria-label": "Tiene permisos: " + cg.permisos.map(permNombre).join(", "), text: "+" }) : null),
         h("small", { class: "muted", text: c.ultimo_acceso ? "Último acceso: " + fmtLong(String(c.ultimo_acceso).slice(0, 10)) : "Todavía no ha entrado" }))),
     h("div", { class: "p-acts" },
       h("button", { class: "btn ghost small", type: "button", text: "Editar accesos", onclick: function () { CUENTAS.edit = c.user_id; CUENTAS.claves = null; CUENTAS.aviso = null; render(); } }),
