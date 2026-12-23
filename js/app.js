@@ -2326,7 +2326,7 @@ function areaTabs() {
   if (vistaProfesor()) return [["agenda", "Agenda"], ["avisos", "Avisos"], ["mas", "Más"], ["perfil", "Perfil"]];
   var t = [["agenda", "Agenda"], ["repertorio", "Repertorio"], ["avisos", "Avisos"], ["mas", "Más"], ["perfil", "Perfil"]];
   // Quien tiene permisos: Partituras y Avisos juntos en «Administrar» (en naranja)
-  if (IS_ADMIN && !simulando()) t[2] = ["administrar", "Administrar"];
+  if (IS_ADMIN && !simulando()) { t[2] = ["mas", "Más"]; t[3] = ["administrar", "Administrar"]; }
   return t;
 }
 PAGES.musicos = function (sub) {
