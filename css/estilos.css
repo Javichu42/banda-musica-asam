@@ -2208,3 +2208,7 @@ button.pin-av { cursor: zoom-in; }
 .ini { margin-top: 0; padding-top: 0; }
 .ini > .ini-pend:first-child { margin-top: -10px; }
 .agenda .ag-pend { margin-top: 0; }
+/* Más (Sugerencias / Reglamento / Mis sanciones) y Administrar: el texto ocupa todo el recuadro, en partes iguales */
+.seg.mas-seg, .seg.adm-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; max-width: 640px; flex-wrap: nowrap; }
+.seg.mas-seg button, .seg.adm-seg button { min-width: 0; white-space: normal; line-height: 1.15; text-align: center; padding: 10px 6px; font-size: .78rem; letter-spacing: .04em; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .seg.mas-seg button, .seg.adm-seg button { font-size: .74rem; letter-spacing: .02em; padding: 9px 4px; } }
