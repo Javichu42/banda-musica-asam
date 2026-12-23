@@ -2261,3 +2261,15 @@ button.pin-av { cursor: zoom-in; }
 .ev-card.tipo-actuaciones { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 26%, var(--surface)) 0%, color-mix(in srgb, var(--tc) 8%, var(--surface)) 45%, var(--surface) 80%); }
 .ini-week .ini-row.tipo-actuaciones { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 26%, var(--surface)) 0%, color-mix(in srgb, var(--tc) 8%, var(--surface)) 45%, var(--surface) 80%); }
 .ini-hero.tipo-actuaciones .ini-hero-foot { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 22%, transparent) 0%, transparent 70%); }
+/* Conciertos: franja izquierda y borde de arriba en color sólido; el borde derecho y el de abajo se difuminan */
+.ev-card.tipo-actuaciones, .ini-week .ini-row.tipo-actuaciones, .ini-hero.tipo-actuaciones {
+  --tcd: color-mix(in srgb, var(--tc) 62%, #000);
+  border-style: solid; border-color: var(--tcd) transparent transparent var(--tcd); border-width: 2px 2px 2px 8px;
+  background:
+    linear-gradient(to bottom, var(--tcd), transparent 90%) right top / 2px 100% no-repeat border-box,
+    linear-gradient(to right, var(--tcd), transparent 90%) left bottom / 100% 2px no-repeat border-box,
+    linear-gradient(90deg, color-mix(in srgb, var(--tc) 26%, var(--surface)) 0%, color-mix(in srgb, var(--tc) 8%, var(--surface)) 45%, var(--surface) 80%) padding-box;
+  box-shadow: none;
+}
+.ini-hero.tipo-actuaciones { border-left-width: 2px; }
+.ev-card.tipo-actuaciones .ev-link { border-left: 0; }
