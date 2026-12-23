@@ -3238,8 +3238,36 @@ function rsvpControl(e, ans, mode) {
     h("button", { type: "button", class: "rb rb-si", "aria-label": "Asistiré", title: "Asistiré", onclick: function (ev) { setRSVP(e.id, "si", null, ev.currentTarget); } }, icon("si")));
 }
 document.addEventListener("click", function () { Array.prototype.forEach.call(document.querySelectorAll(".ans-menu:not([hidden])"), function (m) { m.hidden = true; }); });
+// Al decir «No iré» se pide el motivo (para que la dirección sepa por qué)
+function pedirMotivoNo(evId, motivoAnterior, btn) {
+  var ev = getEvento(evId);
+  var ta = h("textarea", { id: "motivo-no", maxlength: "300", rows: 3, placeholder: "Ej.: estoy de viaje, tengo un examen, estoy enfermo…" }); ta.value = motivoAnterior || "";
+  var st = h("small", { class: "status err", role: "alert" });
+  var fondo;
+  function cerrar() { if (fondo) fondo.remove(); document.removeEventListener("keydown", esc); }
+  function esc(e) { if (e.key === "Escape") cerrar(); }
+  var enviar = h("button", { class: "btn primary", type: "submit", text: "Enviar" });
+  var form = h("form", { class: "motivo-box", role: "dialog", "aria-modal": "true", "aria-labelledby": "motivo-t" },
+    h("h3", { id: "motivo-t", text: "¿Por qué no vas a ir?" }),
+    ev ? h("p", { class: "muted small", text: ev.titulo + " · " + fechaLarga(ev) }) : null,
+    ta, st,
+    h("div", { class: "form-acts" }, enviar, h("button", { class: "btn ghost", type: "button", text: "Cancelar", onclick: cerrar })));
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var m = ta.value.trim();
+    if (!m) { st.textContent = "Escribe el motivo, aunque sea breve."; ta.focus(); return; }
+    cerrar(); guardarRSVP(evId, "no", m, btn);
+  });
+  fondo = h("div", { class: "motivo-fondo", onclick: function (e) { if (e.target === fondo) cerrar(); } }, form);
+  document.body.appendChild(fondo); document.addEventListener("keydown", esc);
+  setTimeout(function () { try { ta.focus(); } catch (er) {} }, 30);
+}
 function setRSVP(evId, estado, motivo, btn) {
   if (simBlock(btn)) return;
+  if (estado === "no") { var prev = myAnswer(evId); if (!(prev && prev.estado === "no" && motivo)) { pedirMotivoNo(evId, motivo || (prev && prev.motivo) || "", btn); return; } }
+  guardarRSVP(evId, estado, motivo, btn);
+}
+function guardarRSVP(evId, estado, motivo, btn) {
   if (btn) btn.disabled = true;
   SB.from("asistencias").upsert({ evento_id: evId, user_id: SESSION.user.id, estado: estado, motivo: motivo || null })
     .then(check).then(reloadPrivate, function (e) { if (btn) btn.disabled = false; alert2(btn, errMsg(e)); });

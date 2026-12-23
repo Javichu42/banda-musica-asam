@@ -2275,3 +2275,11 @@ button.pin-av { cursor: zoom-in; }
 .ini-hero.tipo-actuaciones { border: 1px solid var(--line); }
 .ini-hero.tipo-actuaciones .ini-hero-foot { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 14%, transparent) 0%, transparent 38%); border-top-color: var(--line); }
 @media (prefers-color-scheme: light) { .ev-card.tipo-actuaciones .ev-when, .ini-row.tipo-actuaciones .ini-when { color: color-mix(in srgb, var(--tc) 80%, #000); } }
+/* Ventana «¿Por qué no vas a ir?» */
+.motivo-fondo { position: fixed; inset: 0; z-index: 120; background: rgba(6, 9, 15, .6); display: grid; place-items: end center; padding: 16px; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+@media (min-width: 600px) { .motivo-fondo { place-items: center; } }
+.motivo-box { width: 100%; max-width: 460px; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 18px; display: grid; gap: 10px; box-shadow: 0 20px 60px rgba(0, 0, 0, .4); }
+.motivo-box h3 { margin: 0; }
+.motivo-box p { margin: 0; }
+.motivo-box textarea { width: 100%; min-height: 84px; resize: vertical; font: inherit; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); padding: 10px 12px; box-sizing: border-box; }
+.motivo-box .form-acts { margin: 0; }
