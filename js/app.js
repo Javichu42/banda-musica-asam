@@ -3132,7 +3132,7 @@ function weekStrip(all) {
   var byDay = {}; all.forEach(function (e) { (byDay[e.fecha] = byDay[e.fecha] || []).push(e); });
   function dayBtn(d, outMonth) {
     var iso = isoOf(d), evs = byDay[iso] || [];
-    return h("button", { type: "button", class: "wd" + (iso === t ? " today" : "") + (AREA.dia === iso ? " sel" : "") + (outMonth ? " out" : "") + (evs.length ? " has" : ""),
+    return h("button", { type: "button", class: "wd" + (d.getDay() === 0 || d.getDay() === 6 ? " we" : "") + (iso === t ? " today" : "") + (AREA.dia === iso ? " sel" : "") + (outMonth ? " out" : "") + (evs.length ? " has" : ""),
       "aria-label": fmtLong(iso) + (evs.length ? ", " + evs.length + (evs.length === 1 ? " evento" : " eventos") : ""),
       onclick: function () { selectDay(iso, all); } },
       h("b", { text: String(d.getDate()) }),
@@ -3145,7 +3145,7 @@ function weekStrip(all) {
       h("span", { text: MESES[addDays(mon, 3).getMonth()].replace(/^./, function (c) { return c.toUpperCase(); }) + " " + addDays(mon, 3).getFullYear() }), icon("chev", AREA.mesAbierto ? "flip" : "")),
     h("button", { type: "button", class: "ico-btn", "aria-label": AREA.mesAbierto ? "Mes siguiente" : "Semana siguiente", onclick: function () { AREA.semana = isoOf(AREA.mesAbierto ? mondayOf(new Date(addDays(mon, 3).getFullYear(), addDays(mon, 3).getMonth() + 1, 8)) : addDays(mon, 7)); render(); } }, icon("der")),
     h("button", { type: "button", class: "btn ghost small ws-hoy", text: "Hoy", onclick: function () { AREA.semana = isoOf(mondayOf(new Date())); AREA.dia = null; render(); } }));
-  add(strip, nav, h("div", { class: "wd-head" }, DIAS.map(function (d) { return h("span", { text: d }); })));
+  add(strip, nav, h("div", { class: "wd-head" }, DIAS.map(function (d, i) { return h("span", { class: i >= 5 ? "we" : null, text: d }); })));
   if (!AREA.mesAbierto) {
     add(strip, h("div", { class: "wd-row" }, [0, 1, 2, 3, 4, 5, 6].map(function (i) { return dayBtn(addDays(mon, i)); })));
   } else {
