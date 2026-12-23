@@ -2178,3 +2178,13 @@ button.pin-av { cursor: zoom-in; }
 .ev-link.con-banner .tag-form, .ev-link.con-banner .tag-int { background: rgba(255, 255, 255, .16); color: #fff; }
 .ev-link.con-banner .ev-when { filter: brightness(1.25); }
 .week-strip .wd-head { margin-top: 6px; }
+/* Respuesta ya dada: tarjeta normal (no fija abajo) con «Iré» y «Cambiar» */
+.answer-bar.answered { position: static; grid-template-columns: 6px minmax(0, 1fr) auto; }
+.evd-grid .answer-bar.answered { position: static; grid-template-columns: 6px minmax(0, 1fr) auto; grid-template-rows: auto; }
+.evd-grid .answer-bar.answered .ab-mark { grid-row: auto; }
+.answer-bar.answered .ab-estado { display: inline-flex; align-items: center; gap: 6px; font-size: 1.05rem; }
+.answer-bar.answered .ab-estado .ico { width: 20px; height: 20px; display: inline-grid; }
+.answer-bar.answered .ab-estado .ico svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.answer-bar.ans-si.answered .ab-estado { color: var(--verde); }
+.answer-bar.ans-no.answered .ab-estado { color: var(--danger); }
+.answer-bar.ans-duda.answered .ab-estado { color: #c99a00; }

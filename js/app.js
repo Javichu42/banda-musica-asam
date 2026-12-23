@@ -3405,6 +3405,15 @@ function eventoAdminBox(e) {
     e.serie ? h("p", { class: "muted small", text: "Este evento forma parte de una serie que se repite." }) : null);
 }
 function myAnswerBar(e, ans) {
+  // Ya has respondido: solo «Iré / No iré / Duda» y un botón para cambiarlo (sin la barra fija preguntando)
+  if (ans && AREA.cambiarResp !== e.id && AREA.nota !== e.id) {
+    return h("div", { class: "answer-bar answered ans-" + ans.estado },
+      h("span", { class: "ab-mark", "aria-hidden": "true" }),
+      h("div", { class: "ab-txt" },
+        h("b", { class: "ab-estado" }, icon(ans.estado), " " + ESTADO_CORTO[ans.estado]),
+        h("button", { type: "button", class: "linkish", text: ans.motivo ? "«" + ans.motivo + "» · cambiar nota" : "Añadir nota", onclick: function () { AREA.nota = e.id; render(); } })),
+      h("button", { type: "button", class: "btn ghost small", text: "Cambiar", onclick: function () { AREA.cambiarResp = e.id; render(); } }));
+  }
   var bar = h("div", { class: "answer-bar ans-" + (ans ? ans.estado : "nada") });
   var editing = AREA.nota === e.id;
   var noteIn = h("input", { type: "text", id: "nota-" + e.id, maxlength: "300", placeholder: "Ej.: llego un poco tarde", value: (ans && ans.motivo) || "" });
@@ -3417,7 +3426,7 @@ function myAnswerBar(e, ans) {
           : h("small", { text: "Responde para que la dirección sepa con quién cuenta." }))),
     h("div", { class: "ab-btns", role: "group", "aria-label": "Tu respuesta" }, ["no", "duda", "si"].map(function (k) {
       return h("button", { type: "button", class: "rb rb-" + k + (ans && ans.estado === k ? " on" : ""), "aria-pressed": ans && ans.estado === k ? "true" : "false", "aria-label": ESTADOS[k], title: ESTADOS[k],
-        onclick: function (ev) { setRSVP(e.id, k, ans ? ans.motivo : null, ev.currentTarget); } }, icon(k));
+        onclick: function (ev) { AREA.cambiarResp = null; setRSVP(e.id, k, ans ? ans.motivo : null, ev.currentTarget); } }, icon(k));
     })));
   return bar;
 }
