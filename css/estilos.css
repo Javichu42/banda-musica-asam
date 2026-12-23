@@ -2017,7 +2017,10 @@ button.pin-av { cursor: zoom-in; }
 @media (max-width: 1000px) { .personas-panel > .admin-grid { grid-template-columns: 1fr; } .personas-panel > .admin-grid > form { position: static; max-height: none; } }
 .role.r-dirm { background: color-mix(in srgb, #8a63d2 13%, var(--surface)); border-color: color-mix(in srgb, #8a63d2 45%, var(--line)); color: #6a3fc0; }
 @media (prefers-color-scheme: dark) { .role.r-dirm { color: #c4a8ff; } }
-.perm.p-mas { min-width: 26px; text-align: center; padding-left: 7px; padding-right: 7px; font-weight: 800; color: #b02a20; background: color-mix(in srgb, #d63a2f 10%, var(--surface)); cursor: help; }
-@media (prefers-color-scheme: dark) { .perm.p-mas { color: #ff8a80; } }
-.perm.p-mas { font-size: .95rem; line-height: 1.1; border: 1px solid color-mix(in srgb, #d63a2f 35%, var(--line)); }
-.perm.p-mas { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; min-width: 0; padding: 0; line-height: 1; box-sizing: border-box; vertical-align: middle; }
+/* «+» de permisos extra: tamaño fijo (no se encoge) y la cruz dibujada, siempre centrada */
+.perm.p-mas { position: relative; display: inline-block; flex: 0 0 24px; width: 24px; height: 24px; min-width: 24px; padding: 0; box-sizing: border-box; font-size: 0; color: transparent;
+  border-radius: 50%; border: 1px solid color-mix(in srgb, #d63a2f 40%, var(--line)); background: color-mix(in srgb, #d63a2f 12%, var(--surface)); cursor: help; align-self: center; }
+.perm.p-mas::before, .perm.p-mas::after { content: ""; position: absolute; left: 50%; top: 50%; background: #c0362c; border-radius: 2px; transform: translate(-50%, -50%); }
+.perm.p-mas::before { width: 10px; height: 2px; }
+.perm.p-mas::after { width: 2px; height: 10px; }
+@media (prefers-color-scheme: dark) { .perm.p-mas::before, .perm.p-mas::after { background: #ff8a80; } }
