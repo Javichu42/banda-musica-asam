@@ -1879,3 +1879,13 @@ body.in-dir > footer, body.in-dir #footer { display: none; }
 .upd-bar .ico-btn { color: var(--bg); width: 32px; height: 32px; }
 .app-version { display: grid; gap: 8px; }
 .app-version p { margin: 0; }
+/* Secciones con permisos de gestión, en naranja */
+.area-tabs a.perm-tab { color: #c2560c; }
+.area-tabs a.perm-tab .ico { color: #e07018; }
+.area-tabs a.perm-tab[aria-current="page"] { color: #b34d06; border-bottom-color: #e07018; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .area-tabs a.perm-tab, :root:not([data-theme="light"]) .area-tabs a.perm-tab[aria-current="page"] { color: #ffa05c; } }
+:root[data-theme="dark"] .area-tabs a.perm-tab, :root[data-theme="dark"] .area-tabs a.perm-tab[aria-current="page"] { color: #ffa05c; }
+.mas-seg { margin-bottom: 14px; flex-wrap: wrap; }
+/* Sin la franja del pie en el Área de músicos */
+body.in-area > footer { display: none; }
+@media (max-width: 760px) { .area-tabs a.perm-tab[aria-current="page"] { border-top-color: #e07018; } }

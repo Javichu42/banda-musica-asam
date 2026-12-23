@@ -2238,6 +2238,7 @@ function getEvento(id) { return DATA.eventos.filter(function (e) { return e.id =
 
 /* ---------- Iconos ---------- */
 var ICONS = {
+  mas: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>',
   "d-inicio": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7"/><path d="M6.5 10v9.5h11V10"/><path d="M10 19.5v-5h4v5"/></svg>',
   "d-tareas": '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5" width="13" height="15.5" rx="2"/><path d="M9.5 3.5h5v3h-5z"/><path d="M9 12.5l2 2 4-4"/></svg>',
   "d-reuniones": '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.8-3.3 3.2-5 6-5s5.2 1.7 6 5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M15.5 14.6c2.6-.3 4.8 1.3 5.5 4.4"/></svg>',
@@ -2298,9 +2299,24 @@ function pendientes() {
 }
 
 /* ---------- Estructura de la página ---------- */
+// «Más»: Sugerencias, Reglamento y Mis sanciones en una sola pestaña
+function masBadge() {
+  var n = simulando() ? 0 : misSancionesSinVer().length;
+  if (IS_ADMIN) n += (PRIV.sugerencias || []).filter(function (x) { return !x.leida; }).length;
+  return n;
+}
+function masSeg(activo) {
+  var sinVer = simulando() ? 0 : misSancionesSinVer().length, mias = misSanciones().length;
+  var sug = IS_ADMIN ? (PRIV.sugerencias || []).filter(function (x) { return !x.leida; }).length : 0;
+  var ops = [["sugerencias", "💡 Sugerencias" + (sug ? " (" + sug + ")" : ""), "#musicos-sugerencias"], ["reglamento", "📘 Reglamento", "#musicos-rri"],
+    ["sanciones", "⚖️ Mis sanciones" + (sinVer ? " (" + sinVer + ")" : mias ? " (" + mias + ")" : ""), "#musicos-rri~sanciones"]];
+  return h("div", { class: "seg mas-seg", role: "tablist", "aria-label": "Más" }, ops.map(function (o) {
+    return h("button", { type: "button", role: "tab", "aria-selected": activo === o[0] ? "true" : "false", text: o[1], onclick: function () { location.hash = o[2]; } });
+  }));
+}
 function areaTabs() {
-  if (vistaProfesor()) return [["agenda", "Agenda"], ["avisos", "Avisos"], ["sugerencias", "Sugerencias"], ["rri", "Reglamento", "RRI"], ["perfil", "Perfil"]];
-  var t = [["agenda", "Agenda"], ["repertorio", "Repertorio"], ["avisos", "Avisos"], ["sugerencias", "Sugerencias"], ["rri", "Reglamento", "RRI"], ["perfil", "Perfil"]];
+  if (vistaProfesor()) return [["agenda", "Agenda"], ["avisos", "Avisos"], ["mas", "Más"], ["perfil", "Perfil"]];
+  var t = [["agenda", "Agenda"], ["repertorio", "Repertorio"], ["avisos", "Avisos"], ["mas", "Más"], ["perfil", "Perfil"]];
   if (can("musica")) t.splice(2, 0, ["gestion", "Partituras"]);
   return t;
 }
@@ -2343,7 +2359,7 @@ function musicosPage(sub) {
   else if (tab === "avisos") { body = areaAvisos(); crumbs = [[null, "Avisos"]]; }
   else if (tab === "perfil") { body = areaPerfil(); crumbs = [[null, "Perfil"]]; }
   else if (tab === "gestion" && can("musica")) { body = areaGestion(); crumbs = [[null, "Partituras"]]; }
-  else if (tab === "sugerencias") { body = areaSugerencias(); crumbs = [[null, "Sugerencias"]]; }
+  else if (tab === "sugerencias" || tab === "mas") { body = h("div", null, masSeg("sugerencias"), areaSugerencias()); crumbs = [[null, "Sugerencias"]]; tab = "sugerencias"; }
   else if (tab === "rri" || tab === "reglamento" || tab === "sanciones") { var rr = tab === "sanciones" ? ["sanciones"].concat(parts.slice(1)) : parts.slice(1); body = areaRRI(rr); crumbs = rr[0] === "sanciones" ? [["rri", "Reglamento"], [null, "Mis sanciones"]] : [[null, "Reglamento"]]; tab = "rri"; }
   else { tab = "agenda"; body = areaAgenda(); crumbs = [[null, "Agenda"]]; }
   return [cabeceraArea(), areaShell(tab, body, crumbs)];
@@ -2367,9 +2383,11 @@ function areaShell(tab, body, crumbs) {
   var slot = document.getElementById("top-area"); if (slot) slot.replaceChildren(top);
   return h("section", { class: "area-app" + (simulando() ? " simulating" : "") },
     h("nav", { class: "area-tabs", "aria-label": "Secciones del área de músicos" }, h("div", { class: "wrap" }, areaTabs().map(function (t) {
-      var badge = t[0] === "avisos" ? nov : t[0] === "agenda" ? pend : t[0] === "gestion" ? PRIV.peticiones.length : t[0] === "rri" ? (simulando() ? 0 : misSancionesSinVer().length)
-        : (t[0] === "sugerencias" && IS_ADMIN ? (PRIV.sugerencias || []).filter(function (x) { return !x.leida; }).length : 0);
-      return h("a", { href: "#musicos-" + t[0], "aria-current": t[0] === tab ? "page" : null },
+      var badge = t[0] === "avisos" ? nov : t[0] === "agenda" ? pend : t[0] === "gestion" ? PRIV.peticiones.length : t[0] === "mas" ? masBadge() : 0;
+      // Naranja: secciones donde tienes herramientas por tu cargo (publicar avisos, gestionar partituras)
+      var conPermiso = t[0] === "gestion" || (t[0] === "avisos" && IS_ADMIN && !simulando());
+      var actual = t[0] === "mas" ? (tab === "sugerencias" || tab === "rri" || tab === "mas") : t[0] === tab;
+      return h("a", { href: t[0] === "mas" ? "#musicos-sugerencias" : "#musicos-" + t[0], class: conPermiso ? "perm-tab" : null, title: conPermiso ? "Tienes permisos de gestión en esta sección" : null, "aria-current": actual ? "page" : null },
         icon(t[0]), t[2] ? h("span", { class: "t-label" }, h("span", { class: "t-l", text: t[1] }), h("span", { class: "t-s", text: t[2] })) : h("span", { class: "t-label", text: t[1] }), badge ? h("span", { class: "badge-n", "aria-label": badge + " pendientes", text: badge > 99 ? "99+" : String(badge) }) : null);
     }))),
     h("div", { class: "area-main" }, h("div", { class: "wrap" }, PRIV.error ? h("p", { class: "status err", text: PRIV.error }) : null,
@@ -4766,12 +4784,8 @@ function textoDePdf(file, progreso) {
 function areaRRI(rest) {
   var vista = rest[0] === "sanciones" ? "sanciones" : "reglamento";
   var sinVer = misSancionesSinVer().length, mias = misSanciones();
-  var seg = h("div", { class: "seg", role: "tablist", "aria-label": "Ver" },
-    [["reglamento", "Reglamento"], ["sanciones", "Mis sanciones" + (sinVer ? " (" + sinVer + ")" : mias.length ? " (" + mias.length + ")" : "")]].map(function (o) {
-      return h("button", { type: "button", role: "tab", "aria-selected": vista === o[0] ? "true" : "false", text: o[1], onclick: function () { location.hash = o[0] === "sanciones" ? "#musicos-rri~sanciones" : "#musicos-rri"; } });
-    }));
   var cuerpo = vista === "sanciones" ? misSancionesVista(rest[1]) : (RRI_UI.editar && canRRI() ? rriEditor() : rriVista(rest[0] === "art" ? rest[1] : null));
-  return h("div", { class: "rri" }, h("div", { class: "ag-head" }, h("h1", { text: vista === "sanciones" ? "Mis sanciones" : "Reglamento de Régimen Interno" }), seg), cuerpo);
+  return h("div", { class: "rri" }, masSeg(vista), h("div", { class: "ag-head" }, h("h1", { text: vista === "sanciones" ? "Mis sanciones" : "Reglamento de Régimen Interno" })), cuerpo);
 }
 function rriVista(irA) {
   var d = rriDoc(), arts = rriArticulos(), q = norm(RRI_UI.buscar);
