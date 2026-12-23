@@ -1150,6 +1150,7 @@ var SCHEMAS = {
     { k: "publico", l: "¿Dónde se ve?", type: "select", options: [["si", "En la web pública y en el Área de músicos"], ["no", "Solo en el Área de músicos (ensayos, avisos internos…)"]] },
     { k: "recordatorio", l: "Recordatorio el mismo día", type: "select", options: [["no", "No"], ["si", "Sí: notificación a los convocados ese día por la mañana"]] },
     { k: "descripcion", l: "Descripción", type: "textarea" },
+    { k: "banner", l: "Foto de banner", type: "images", single: true, help: "Opcional. Una foto apaisada que sale arriba del evento en el Área de músicos (y en grande en Inicio si es la próxima actuación)." },
     { k: "cartel", l: "Cartel del concierto", type: "images", single: true, help: "Opcional. El cartel con el programa o repertorio; se muestra en Próximas actuaciones y se amplía al pulsarlo." },
     { k: "repertorio", l: "Repertorio", type: "textarea", ph: "Una obra por línea, por ejemplo:\nEl Gato Montés — M. Penella\nAsturias, patria querida", help: "Opcional. Una obra por línea. Se muestra en la web junto al evento." },
     { k: "indumentaria", l: "Indumentaria", ph: "Uniforme de gala, ropa negra…", help: "Solo se muestra a los músicos." },
@@ -2611,7 +2612,42 @@ function fechaIni(e) {
   var d = dateOf(e.fecha); if (!d) return "";
   return (DIAS_LARGO[d.getDay()] + " " + d.getDate()).toUpperCase() + (e.hora ? " · " + e.hora : "");
 }
-function imagenEvento(e) { return e.cartel || (Array.isArray(e.fotos) && e.fotos[0]) || ""; }
+function imagenEvento(e) { return e.banner || e.cartel || (Array.isArray(e.fotos) && e.fotos[0]) || ""; }
+// Banner de un evento: se sube a la carpeta eventos/ (lo pueden subir quienes editan la web o el Área de músicos)
+function subirBanner(file) {
+  return shrinkImage(file).then(function (f) {
+    var path = "eventos/" + newId() + ".jpg";
+    return SB.storage.from("fotos").upload(path, f, { contentType: f.type || "image/jpeg", cacheControl: "31536000", upsert: false })
+      .then(function (r) { if (r.error) throw r.error; return path; });
+  });
+}
+function puedeEditarEvento() { return can("musica") || can("web"); }
+function bannerEvento(e) {
+  var img = e.banner || "";
+  var editar = null;
+  if (puedeEditarEvento() && !simulando()) {
+    var fin = h("input", { type: "file", accept: "image/*", class: "sr-only", id: "ban-" + e.id });
+    var lab = h("label", { class: "btn small ghost ban-btn", for: "ban-" + e.id }, icon("subir"), img ? "Cambiar banner" : "Añadir foto de banner");
+    var quitar = img ? h("button", { type: "button", class: "btn small ghost ban-btn", text: "Quitar", onclick: function (ev) { guardar("", ev.currentTarget); } }) : null;
+    function guardar(path, el) {
+      if (el) el.textContent = "Guardando…";
+      var datos = Object.assign({}, e); delete datos.id; datos.banner = path;
+      SB.from("contenido").update({ datos: datos }).eq("coleccion", "eventos").eq("id", e.id).then(check).then(function () {
+        if (img && img.indexOf("eventos/") === 0 && img !== path) SB.storage.from("fotos").remove([img]);
+        try { localStorage.removeItem(CACHE_KEY); } catch (er) {}
+        return loadAll();
+      }).then(render, function (er) { if (el) el.textContent = "No se ha podido"; alert2(el || lab, /row-level|policy|security/i.test((er && er.message) || "") ? "Falta ejecutar supabase/banner-eventos.sql en Supabase." : errMsg(er)); });
+    }
+    fin.addEventListener("change", function () {
+      var f = fin.files && fin.files[0]; if (!f) return;
+      lab.textContent = "Subiendo…";
+      subirBanner(f).then(function (path) { guardar(path, lab); }, function (er) { lab.textContent = "Añadir foto de banner"; alert2(lab, /row-level|policy|security/i.test((er && er.message) || "") ? "Falta ejecutar supabase/banner-eventos.sql en Supabase." : errMsg(er)); });
+    });
+    editar = h("div", { class: "ban-acts" }, fin, lab, quitar);
+  }
+  if (!img && !editar) return null;
+  return h("div", { class: "evd-banner" + (img ? "" : " vacio") }, img ? h("img", { src: blobUrl(img), alt: "", loading: "lazy" }) : null, editar);
+}
 function areaInicio() {
   var t = todayStr(), me = myMusico();
   var prox = areaEvents().filter(function (e) { return e.fecha >= t; });
@@ -3048,6 +3084,12 @@ function eventoForm() {
       field("nf-pub", "publico", "¿Dónde se ve?", null, null, [["no", "Solo en el Área de músicos"], ["si", "También en la web pública"]]),
       field("nf-ind", "indumentaria", "Indumentaria", "text", "Opcional")),
     field("nf-notas", "notas", "Indicaciones para los músicos", "textarea", "Hora de llegada, atriles, partituras…"),
+    (function () {
+      var inp = h("input", { type: "file", id: "nf-banner", accept: "image/*" });
+      inp.addEventListener("change", function () { F.bannerFile = inp.files && inp.files[0] || null; });
+      return h("div", { class: "field" }, h("label", { for: "nf-banner", text: "Foto de banner (opcional)" }), inp,
+        h("small", { text: F.bannerFile ? "Elegida: " + F.bannerFile.name : "Una foto apaisada que sale arriba del evento." }));
+    })(),
     h("div", { class: "field" }, h("span", { class: "flabel", text: "Obras que se tocan" }),
       PRIV.obras.length ? h("div", { class: "obra-picks" }, PRIV.obras.slice().sort(function (a, b) { return String(a.titulo).localeCompare(String(b.titulo), "es"); }).map(function (o) {
         var on = F.obras.indexOf(o.id) >= 0;
@@ -3070,7 +3112,11 @@ function eventoForm() {
     var base = { titulo: F.titulo.trim(), tipo: F.tipo, hora: F.hora, hora_fin: F.hora_fin, lugar: F.lugar.trim(), direccion: F.direccion.trim(), formacion: F.formacion, publico: F.publico, indumentaria: F.indumentaria.trim(), notas: F.notas.trim(), descripcion: "" , recordatorio: F.recordatorio ? "si" : "no" };
     var rows = fechas.map(function (d) { var o = Object.assign({}, base, { fecha: d }); if (serie) o.serie = serie; return { coleccion: "eventos", id: newId(), datos: o }; });
     var newIds = rows.map(function (r) { return r.id; });
-    SB.from("contenido").insert(rows).then(check).then(function () {
+    (F.bannerFile ? (btn.textContent = "Subiendo la foto…", subirBanner(F.bannerFile)) : Promise.resolve("")).then(function (path) {
+      if (path) rows.forEach(function (r) { r.datos.banner = path; });
+      btn.textContent = "Creando…";
+      return SB.from("contenido").insert(rows);
+    }).then(check).then(function () {
       return F.obras.reduce(function (p, oid) {
         var o = getObra(oid); if (!o) return p;
         var datos = Object.assign({}, o); delete datos.id;
@@ -3229,6 +3275,7 @@ function areaEvento(e, tab) {
   else { tab = "detalles"; body = eventoDetalles(e); }
   return h("div", { class: "ev-detail" },
     h("a", { class: "back", href: "#musicos-agenda" }, icon("atras"), "Agenda"),
+    bannerEvento(e),
     h("div", { class: "evd-head tipo-" + tipoGrupo(e) },
       h("span", { class: "evd-tipo", text: (e.tipo || "Concierto") + (e.publico === "no" ? " · interno" : "") }),
       h("h1", { text: e.titulo }),
