@@ -25,6 +25,8 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* El fondo también en <html>: Chrome en Android lo usa para pintar la barra de navegación del sistema */
+html { background: var(--bg); color-scheme: light dark; }
 img { max-width: 100%; }
 [hidden] { display: none !important; }
 

@@ -2197,6 +2197,7 @@ function render() {
   add(page, PAGES[r.page](r.sub));
   app.appendChild(page);
   document.body.classList.toggle("in-area", r.page === "musicos" || (r.page === "admin" && TOP_SET));
+  syncThemeColor();
   document.body.classList.toggle("in-dir", (r.page === "admin" && (!r.sub || r.sub.indexOf("inicio") === 0)) || r.page === "elegir");
   if (r.page !== "musicos" && AREA) AREA.verComo = null;
   var slot = document.getElementById("top-area"); if (slot && !TOP_SET) slot.replaceChildren();
@@ -2499,8 +2500,9 @@ function adminSeg(activo) {
   }));
 }
 function areaTabs() {
-  if (vistaProfesor()) return [["inicio", "Inicio"], ["agenda", "Agenda"], ["avisos", "Avisos"], ["mas", "Más"], ["perfil", "Perfil"]];
-  var t = [["inicio", "Inicio"], ["agenda", "Agenda"], ["repertorio", "Repertorio"], ["avisos", "Avisos"], ["mas", "Más"], ["perfil", "Perfil"]];
+  // El Perfil no va en la barra: se entra pulsando la foto de arriba a la derecha
+  if (vistaProfesor()) return [["inicio", "Inicio"], ["agenda", "Agenda"], ["avisos", "Avisos"], ["mas", "Más"]];
+  var t = [["inicio", "Inicio"], ["agenda", "Agenda"], ["repertorio", "Repertorio"], ["avisos", "Avisos"], ["mas", "Más"]];
   // Quien tiene permisos: Partituras y Avisos juntos en «Administrar» (en naranja)
   if (IS_ADMIN && !simulando()) { t[3] = ["mas", "Más"]; t[4] = ["administrar", "Administrar"]; }
   return t;
@@ -6045,6 +6047,18 @@ var ASSETS_ADAPTER = {
   }
 };
 function updateNav() {}
+// Color de las barras del móvil (arriba y abajo) igual que el de la página que se ve
+function syncThemeColor() {
+  try {
+    var cs = getComputedStyle(document.documentElement);
+    var c = (document.body.classList.contains("in-area") ? cs.getPropertyValue("--surface") : cs.getPropertyValue("--bg")).trim();
+    if (!c) return;
+    var metas = document.querySelectorAll('meta[name="theme-color"]');
+    if (!metas.length) { var m = document.createElement("meta"); m.name = "theme-color"; document.head.appendChild(m); metas = [m]; }
+    [].forEach.call(metas, function (m) { m.removeAttribute("media"); m.setAttribute("content", c); });
+  } catch (e) {}
+}
+if (window.matchMedia) try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () { setTimeout(syncThemeColor, 0); }); } catch (e) {}
 function refreshAdmin() {
   if (!SESSION) { IS_ADMIN = false; PERMS = []; MI_CARGO = ""; ASSETS = null; updateNav(); return Promise.resolve(); }
   function done() { ASSETS = puedeGaleria() ? ASSETS_ADAPTER : null; updateNav(); }
