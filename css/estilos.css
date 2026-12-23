@@ -2035,3 +2035,46 @@ button.pin-av { cursor: zoom-in; }
 .enc-check { margin-top: 4px; }
 .perm.p-prensa { color: #0b7480; background: color-mix(in srgb, #0f9aa8 12%, var(--surface)); }
 @media (prefers-color-scheme: dark) { .perm.p-prensa { color: #6fd6e0; } }
+
+/* ===== Área de músicos › Inicio (estilo tarjetas con etiqueta en el borde) ===== */
+.ini { display: grid; gap: 34px; max-width: 760px; margin: 8px auto 0; padding-top: 10px; }
+.ini-card { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 22px; }
+.ini-pill { position: absolute; top: 0; left: 50%; transform: translate(-50%, -50%); z-index: 2; white-space: nowrap; padding: 5px 16px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line); font: 800 .74rem var(--f-body); letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.ini-hero { overflow: visible; }
+.ini-hero-link { display: block; text-decoration: none; color: inherit; }
+.ini-hero-img { aspect-ratio: 16 / 7; border-radius: 21px 21px 0 0; overflow: hidden; background: var(--surface-2); }
+.ini-hero-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ini-sin-img { display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--azul), color-mix(in srgb, var(--azul) 55%, #000)); }
+.ini-sin-img.tipo-actuaciones { background: linear-gradient(135deg, #2a63b3, #142f5a); }
+.ini-sin-img .ico { width: 54px; height: 54px; opacity: .85; }
+.ini-sin-img .ico svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.ini-hero-txt { display: grid; gap: 6px; padding: 20px 24px 18px; }
+.ini-when { font: 700 .86rem var(--f-body); letter-spacing: .02em; color: var(--azul); }
+.ini-hero-txt h2 { margin: 0; font: 800 clamp(1.45rem, 4vw, 1.9rem)/1.12 var(--f-display); text-transform: uppercase; }
+.ini-where { color: var(--muted); text-transform: uppercase; font-size: .92rem; letter-spacing: .01em; }
+.ini-hero-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 24px 16px; border-top: 1px solid var(--line); }
+.ini-week { padding: 22px 0 6px; }
+.ini-rows { display: grid; }
+.ini-row { display: flex; align-items: center; gap: 14px; padding: 14px 24px; }
+.ini-row + .ini-row { border-top: 1px solid var(--line); }
+.ini-row-link { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; text-decoration: none; color: inherit; }
+.ini-thumb { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; flex: none; }
+.ini-row-txt { display: grid; gap: 2px; min-width: 0; }
+.ini-row-txt h3 { margin: 0; font: 800 1.12rem/1.2 var(--f-display); }
+.ini-row.tipo-actuaciones h3 { text-transform: uppercase; }
+.ini-row .ini-when { font-size: .8rem; }
+.ini-row.tipo-ensayos .ini-when { color: var(--naranja); }
+.ini-row.tipo-otros .ini-when { color: var(--verde); }
+.ini-row .ini-where { font-size: .84rem; text-transform: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ini-row.tipo-actuaciones .ini-where { text-transform: uppercase; }
+.ini-more { text-align: center; }
+.ini-pend { justify-self: center; text-decoration: none; }
+@media (max-width: 560px) {
+  .ini { gap: 30px; }
+  .ini-hero-txt { padding: 16px 18px 14px; }
+  .ini-hero-foot { padding: 12px 18px 14px; flex-wrap: wrap; }
+  .ini-row { padding: 12px 16px; gap: 10px; }
+  .ini-thumb { width: 54px; height: 54px; }
+}
+.ini-hero-img { max-height: 300px; } .ini-sin-img { aspect-ratio: auto; height: 170px; }

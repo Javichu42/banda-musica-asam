@@ -1440,7 +1440,7 @@ function topDirectiva(crumbs) {
     h("nav", { class: "crumbs", "aria-label": "Estás en" }, h("a", { class: "crumb-root", href: "#admin", text: "Directiva" }),
       crumbs.map(function (c) { return [h("span", { class: "sep", "aria-hidden": "true", text: "›" }), c[0] ? h("a", { href: c[0], text: c[1] }) : h("span", { class: "here", text: c[1] })]; })),
     h("div", { class: "top-right" },
-      h("a", { class: "adm-btn area-btn", href: "#musicos-agenda", title: "Área de músicos" }, icon("repertorio"), h("span", { text: "Área de músicos" })),
+      h("a", { class: "adm-btn area-btn", href: "#musicos-inicio", title: "Área de músicos" }, icon("repertorio"), h("span", { text: "Área de músicos" })),
       h("a", { class: "area-user", href: "#musicos-perfil", title: "Tu perfil" },
         h("span", { class: "u-txt" }, h("b", { text: displayName() }), h("small", { text: MI_CARGO || "Directiva" })),
         miAvatar(me, "u-av"))));
@@ -1499,7 +1499,7 @@ function adminInicio() {
     h("div", { class: "dash-main" },
       h("a", { class: "dash-big edit", href: "#admin-edicion" }, h("span", { class: "dash-big-ico", "aria-hidden": "true", text: "✏️" }),
         h("span", null, h("b", { text: "Edición" }), h("small", { text: can("web") ? "Todos los datos: textos de la web, eventos, noticias, fotos, cuentas, cargos…" : "Todas las secciones de la directiva a las que tienes acceso" }))),
-      h("a", { class: "dash-big area", href: "#musicos-agenda" }, h("span", { class: "dash-big-ico", "aria-hidden": "true", text: "🎼" }),
+      h("a", { class: "dash-big area", href: "#musicos-inicio" }, h("span", { class: "dash-big-ico", "aria-hidden": "true", text: "🎼" }),
         h("span", null, h("b", { text: "Área de músicos" }), h("small", { text: "Agenda, partituras, avisos y sugerencias" })))));
   return h("div", { class: "dash-cols" }, izq, proximaReunionBox());
 }
@@ -2493,10 +2493,10 @@ function adminSeg(activo) {
   }));
 }
 function areaTabs() {
-  if (vistaProfesor()) return [["agenda", "Agenda"], ["avisos", "Avisos"], ["mas", "Más"], ["perfil", "Perfil"]];
-  var t = [["agenda", "Agenda"], ["repertorio", "Repertorio"], ["avisos", "Avisos"], ["mas", "Más"], ["perfil", "Perfil"]];
+  if (vistaProfesor()) return [["inicio", "Inicio"], ["agenda", "Agenda"], ["avisos", "Avisos"], ["mas", "Más"], ["perfil", "Perfil"]];
+  var t = [["inicio", "Inicio"], ["agenda", "Agenda"], ["repertorio", "Repertorio"], ["avisos", "Avisos"], ["mas", "Más"], ["perfil", "Perfil"]];
   // Quien tiene permisos: Partituras y Avisos juntos en «Administrar» (en naranja)
-  if (IS_ADMIN && !simulando()) { t[2] = ["mas", "Más"]; t[3] = ["administrar", "Administrar"]; }
+  if (IS_ADMIN && !simulando()) { t[3] = ["mas", "Más"]; t[4] = ["administrar", "Administrar"]; }
   return t;
 }
 PAGES.musicos = function (sub) {
@@ -2512,8 +2512,8 @@ PAGES.musicos = function (sub) {
   try { return musicosPage(sub); } finally { IS_ADMIN = wasAdmin; }
 };
 function musicosPage(sub) {
-  var parts = String(sub || "").split("~"), tab = parts[0] || "agenda";
-  if (tab === "inicio" || tab === "calendario") tab = "agenda";
+  var parts = String(sub || "").split("~"), tab = parts[0] || "inicio";
+  if (tab === "calendario") tab = "agenda";
   if (tab === "partituras") tab = "repertorio";
   if (tab === "anuncios") tab = "avisos";
   if (tab === "cuenta") tab = "perfil";
@@ -2543,6 +2543,7 @@ function musicosPage(sub) {
   else if (tab === "gestion" && can("musica")) { body = h("div", null, adminSeg("gestion"), areaGestion()); crumbs = [[null, "Partituras"]]; }
   else if (tab === "sugerencias" || tab === "mas") { body = h("div", null, masSeg("sugerencias"), areaSugerencias()); crumbs = [[null, "Sugerencias"]]; tab = "sugerencias"; }
   else if (tab === "rri" || tab === "reglamento" || tab === "sanciones") { var rr = tab === "sanciones" ? ["sanciones"].concat(parts.slice(1)) : parts.slice(1); body = areaRRI(rr); crumbs = rr[0] === "sanciones" ? [["rri", "Reglamento"], [null, "Mis sanciones"]] : [[null, "Reglamento"]]; tab = "rri"; }
+  else if (tab === "inicio") { body = areaInicio(); crumbs = [[null, "Inicio"]]; }
   else { tab = "agenda"; body = areaAgenda(); crumbs = [[null, "Agenda"]]; }
   return [cabeceraArea(), areaShell(tab, body, crumbs)];
 }
@@ -2555,7 +2556,7 @@ function areaShell(tab, body, crumbs) {
     title: simulando() ? "Volver a la vista de la directiva" : "Ver el área tal como la ve un músico", onclick: function () { AREA.verComo = simulando() ? null : true; AREA.stage = null; render(); } },
     icon("ojo"), h("span", { text: simulando() ? "Salir de la vista de músico" : "Ver como músico" })) : null;
   var top = h("div", { class: "top-area-in" },
-    h("nav", { class: "crumbs", "aria-label": "Estás en" }, h("a", { class: "crumb-root", href: "#musicos-agenda", text: "Área de músicos" }),
+    h("nav", { class: "crumbs", "aria-label": "Estás en" }, h("a", { class: "crumb-root", href: "#musicos-inicio", text: "Área de músicos" }),
       crumbs.map(function (c) { return [h("span", { class: "sep", "aria-hidden": "true", text: "›" }), c[0] ? h("a", { href: "#musicos-" + c[0], text: c[1] }) : h("span", { class: "here", text: c[1] })]; })),
     h("div", { class: "top-right" }, verBtn,
       AREA_REAL_ADMIN && !simulando() ? h("a", { class: "adm-btn", href: "#admin", title: "Panel de la directiva" }, icon("e-cargos"), h("span", { text: "Directiva" })) : null,
@@ -2570,7 +2571,7 @@ function areaShell(tab, body, crumbs) {
       var conPermiso = t[0] === "administrar";
       var actual = t[0] === "mas" ? (tab === "sugerencias" || tab === "rri" || tab === "mas") : t[0] === "administrar" ? (tab === "avisos" || tab === "gestion") : t[0] === tab;
       return h("a", { href: t[0] === "mas" ? "#musicos-sugerencias" : t[0] === "administrar" ? (can("musica") ? "#musicos-gestion" : "#musicos-avisos") : "#musicos-" + t[0], class: conPermiso ? "perm-tab" : null, title: conPermiso ? "Partituras y avisos: lo que puedes gestionar por tu cargo" : null, "aria-current": actual ? "page" : null },
-        icon(t[0]), t[2] ? h("span", { class: "t-label" }, h("span", { class: "t-l", text: t[1] }), h("span", { class: "t-s", text: t[2] })) : h("span", { class: "t-label", text: t[1] }), badge ? h("span", { class: "badge-n", "aria-label": badge + " pendientes", text: badge > 99 ? "99+" : String(badge) }) : null);
+        icon(t[0] === "inicio" ? "d-inicio" : t[0]), t[2] ? h("span", { class: "t-label" }, h("span", { class: "t-l", text: t[1] }), h("span", { class: "t-s", text: t[2] })) : h("span", { class: "t-label", text: t[1] }), badge ? h("span", { class: "badge-n", "aria-label": badge + " pendientes", text: badge > 99 ? "99+" : String(badge) }) : null);
     }))),
     h("div", { class: "area-main" }, h("div", { class: "wrap" }, PRIV.error ? h("p", { class: "status err", text: PRIV.error }) : null,
       simulando() ? h("div", { class: "sim-banner" }, icon("ojo"), h("span", { text: "Estás viendo el área como la ve un músico, sin las herramientas de administración." + (me ? "" : " Completa tu ficha de músico en Perfil para ver también tus convocatorias y partituras.") }),
@@ -2605,6 +2606,64 @@ function semanaLabel(mon) {
 }
 function rangoCorto(mon) { var sun = addDays(mon, 6); return mon.getDate() + (mon.getMonth() !== sun.getMonth() ? " " + MES_CORTO[mon.getMonth()] : "") + " – " + sun.getDate() + " " + MES_CORTO[sun.getMonth()]; }
 
+/* ---------- Inicio del área: la próxima actuación en grande y las próximas semanas ---------- */
+function fechaIni(e) {
+  var d = dateOf(e.fecha); if (!d) return "";
+  return (DIAS_LARGO[d.getDay()] + " " + d.getDate()).toUpperCase() + (e.hora ? " · " + e.hora : "");
+}
+function imagenEvento(e) { return e.cartel || (Array.isArray(e.fotos) && e.fotos[0]) || ""; }
+function areaInicio() {
+  var t = todayStr(), me = myMusico();
+  var prox = areaEvents().filter(function (e) { return e.fecha >= t; });
+  var actuacion = prox.filter(function (e) { return tipoGrupo(e) === "actuaciones"; })[0] || null;
+  var hero = null;
+  if (actuacion) {
+    var e = actuacion, ans = myAnswer(e.id), conf = confirmados(e), img = imagenEvento(e);
+    hero = h("section", { class: "ini-card ini-hero" },
+      h("span", { class: "ini-pill", text: "Próxima actuación" }),
+      h("a", { class: "ini-hero-link", href: "#musicos-evento~" + e.id },
+        img ? h("div", { class: "ini-hero-img" }, h("img", { src: blobUrl(img), alt: "", loading: "lazy" }))
+          : h("div", { class: "ini-hero-img ini-sin-img tipo-" + tipoGrupo(e), "aria-hidden": "true" }, icon("repertorio")),
+        h("div", { class: "ini-hero-txt" },
+          h("span", { class: "ini-when", text: fechaLarga(e).toUpperCase() }),
+          h("h2", { text: e.titulo }),
+          e.lugar ? h("span", { class: "ini-where", text: e.lugar }) : null)),
+      h("div", { class: "ini-hero-foot" },
+        h("div", { class: "ev-who" }, conf.length ? avatarStack(conf) : null, h("span", { class: "who-txt", text: conf.length ? nombresTxt(conf) : "Nadie ha confirmado todavía" })),
+        me ? rsvpControl(e, ans, "card") : null));
+  }
+  // Próximas semanas (hasta 3 con algo), sin repetir la actuación de arriba arriba del todo
+  var semanas = [], map = {};
+  prox.forEach(function (e) {
+    var d = dateOf(e.fecha); if (!d) return;
+    var k = isoOf(mondayOf(d));
+    if (!map[k]) { if (semanas.length >= 3) return; map[k] = { mon: mondayOf(d), items: [] }; semanas.push(map[k]); }
+    map[k].items.push(e);
+  });
+  function fila(e) {
+    var ans = myAnswer(e.id), img = imagenEvento(e);
+    return h("div", { class: "ini-row tipo-" + tipoGrupo(e) },
+      h("a", { class: "ini-row-link", href: "#musicos-evento~" + e.id },
+        img ? h("img", { class: "ini-thumb", src: blobUrl(img), alt: "", loading: "lazy" }) : null,
+        h("div", { class: "ini-row-txt" },
+          h("span", { class: "ini-when", text: fechaIni(e) }),
+          h("h3", { text: e.titulo }),
+          e.lugar ? h("span", { class: "ini-where", text: e.lugar }) : null)),
+      me ? rsvpControl(e, ans, "card") : null);
+  }
+  var pend = pendientes();
+  return h("div", { class: "ini" },
+    simulando() ? null : pushBanner(),
+    pend.length ? h("a", { class: "ag-pend ini-pend", href: "#musicos-agenda" }, icon("duda"), pend.length === 1 ? "Tienes 1 convocatoria sin responder." : "Tienes " + pend.length + " convocatorias sin responder.") : null,
+    hero,
+    semanas.map(function (g) {
+      var sun = addDays(g.mon, 6);
+      var txt = "Semana del " + g.mon.getDate() + (g.mon.getMonth() !== sun.getMonth() ? " " + MES_CORTO[g.mon.getMonth()] : "") + " al " + sun.getDate() + " " + MES_CORTO[sun.getMonth()];
+      return h("section", { class: "ini-card ini-week" }, h("span", { class: "ini-pill", text: txt }), h("div", { class: "ini-rows" }, g.items.map(fila)));
+    }),
+    !prox.length ? h("div", { class: "empty" }, h("p", { text: "No hay convocatorias próximas." })) : null,
+    h("div", { class: "ini-more" }, h("a", { class: "btn ghost small", href: "#musicos-agenda", text: "Ver toda la agenda" })));
+}
 function areaAgenda() {
   var t = todayStr(), all = areaEvents();
   if (!AREA.semana) AREA.semana = isoOf(mondayOf(new Date()));
@@ -4320,7 +4379,7 @@ function cargarPines() {
     PINES.error = ""; PINES.list = r.data || [];
   }, function (e) { PINES.loading = false; PINES.list = []; PINES.error = (e && e.message) || "Error"; });
 }
-function fechaLarga(f) { try { return new Date(f + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return f; } }
+function fechaPin(f) { try { return new Date(f + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return f; } }
 function adminPines() {
   if (!esPresidencia()) return h("div", { class: "notice" }, h("h3", { text: "Solo la presidencia" }), h("p", { class: "muted", text: "El pin de plata lo entrega el presidente/a de la asociación." }));
   if (PINES.list === null) {
@@ -4443,7 +4502,7 @@ function adminPines() {
     var ico = enArchivo(p) && p.foto ? h("img", { class: "pin-thumb", src: blobUrl(p.foto), alt: "" }) : pinArpa("pin-big");
     return h("div", { class: "aitem pin-item" + (p.oculto ? " is-oculto" : "") }, ico,
       h("div", { class: "t", style: "flex:1" }, h("b", null, p.nombre || "(sin nombre)", p.fallecido ? " †" : "", p.oculto ? h("span", { class: "pin-oc", text: "Oculto en la web" }) : null),
-        h("span", { text: (p.fecha ? fechaLarga(p.fecha) : (p.anio ? "Año " + p.anio : "")) + (p.otorgado_por ? " · lo dio " + p.otorgado_por : "") }),
+        h("span", { text: (p.fecha ? fechaPin(p.fecha) : (p.anio ? "Año " + p.anio : "")) + (p.otorgado_por ? " · lo dio " + p.otorgado_por : "") }),
         p.motivo ? h("p", { class: "pin-motivo", text: p.motivo }) : null),
       h("div", { class: "acts" }, fotoBtn, ocultar, quitar));
   }
@@ -4460,7 +4519,7 @@ function adminPines() {
 }
 // Aviso a la Banda cuando se entrega un pin a un músico actual (no a los del archivo)
 function avisoPin(fila) {
-  var texto = "La asociación ha entregado el pin de plata de la Banda a " + fila.nombre + " (" + fechaLarga(fila.fecha) + ")." +
+  var texto = "La asociación ha entregado el pin de plata de la Banda a " + fila.nombre + " (" + fechaPin(fila.fecha) + ")." +
     (fila.motivo ? "\n\nMotivo: " + fila.motivo : "") + "\n\n¡Enhorabuena!";
   var aid = newId();
   var datos = { titulo: "Pin de plata para " + fila.nombre, texto: texto, destinatarios: "Banda", autor: displayName(), creado: new Date().toISOString() };
@@ -4484,7 +4543,7 @@ function miPinBox(me) {
   if (!p && !tienePin(me)) return null;
   return h("div", { class: "pf-pin" }, pinArpa("pin-big"),
     h("div", null, h("strong", { text: "Tienes el pin de plata de la Banda" }),
-      p ? h("small", { class: "muted", text: "Entregado el " + fechaLarga(p.fecha) + (p.motivo ? ". " + p.motivo : "") }) : null));
+      p ? h("small", { class: "muted", text: "Entregado el " + fechaPin(p.fecha) + (p.motivo ? ". " + p.motivo : "") }) : null));
 }
 // «Mostrar mi foto en la web»: cada persona decide si su foto sale en la plantilla, la Junta o el Profesorado
 function fotoPublicaBox() {
