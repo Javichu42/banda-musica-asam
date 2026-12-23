@@ -2238,6 +2238,7 @@ function getEvento(id) { return DATA.eventos.filter(function (e) { return e.id =
 
 /* ---------- Iconos ---------- */
 var ICONS = {
+  administrar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg>',
   mas: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>',
   "d-inicio": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7"/><path d="M6.5 10v9.5h11V10"/><path d="M10 19.5v-5h4v5"/></svg>',
   "d-tareas": '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5" width="13" height="15.5" rx="2"/><path d="M9.5 3.5h5v3h-5z"/><path d="M9 12.5l2 2 4-4"/></svg>',
@@ -2308,16 +2309,24 @@ function masBadge() {
 function masSeg(activo) {
   var sinVer = simulando() ? 0 : misSancionesSinVer().length, mias = misSanciones().length;
   var sug = IS_ADMIN ? (PRIV.sugerencias || []).filter(function (x) { return !x.leida; }).length : 0;
-  var ops = [["sugerencias", "💡 Sugerencias" + (sug ? " (" + sug + ")" : ""), "#musicos-sugerencias"], ["reglamento", "📘 Reglamento", "#musicos-rri"],
-    ["sanciones", "⚖️ Mis sanciones" + (sinVer ? " (" + sinVer + ")" : mias ? " (" + mias + ")" : ""), "#musicos-rri~sanciones"]];
+  var ops = [["sugerencias", "Sugerencias" + (sug ? " (" + sug + ")" : ""), "#musicos-sugerencias"], ["reglamento", "Reglamento", "#musicos-rri"],
+    ["sanciones", "Mis sanciones" + (sinVer ? " (" + sinVer + ")" : mias ? " (" + mias + ")" : ""), "#musicos-rri~sanciones"]];
   return h("div", { class: "seg mas-seg", role: "tablist", "aria-label": "Más" }, ops.map(function (o) {
     return h("button", { type: "button", role: "tab", "aria-selected": activo === o[0] ? "true" : "false", text: o[1], onclick: function () { location.hash = o[2]; } });
+  }));
+}
+function adminSeg(activo) {
+  var ops = (can("musica") ? [["gestion", "Partituras" + (PRIV.peticiones.length ? " (" + PRIV.peticiones.length + ")" : "")]] : []).concat([["avisos", "Avisos"]]);
+  if (ops.length < 2) return null;
+  return h("div", { class: "seg mas-seg", role: "tablist", "aria-label": "Administrar" }, ops.map(function (o) {
+    return h("button", { type: "button", role: "tab", "aria-selected": activo === o[0] ? "true" : "false", text: o[1], onclick: function () { location.hash = "#musicos-" + o[0]; } });
   }));
 }
 function areaTabs() {
   if (vistaProfesor()) return [["agenda", "Agenda"], ["avisos", "Avisos"], ["mas", "Más"], ["perfil", "Perfil"]];
   var t = [["agenda", "Agenda"], ["repertorio", "Repertorio"], ["avisos", "Avisos"], ["mas", "Más"], ["perfil", "Perfil"]];
-  if (can("musica")) t.splice(2, 0, ["gestion", "Partituras"]);
+  // Quien tiene permisos: Partituras y Avisos juntos en «Administrar» (en naranja)
+  if (IS_ADMIN && !simulando()) t[2] = ["administrar", "Administrar"];
   return t;
 }
 PAGES.musicos = function (sub) {
@@ -2356,9 +2365,10 @@ function musicosPage(sub) {
   else if (tab === "obra") { var ob = getObra(parts[1]), obOculta = ob && !IS_ADMIN && !obraVisible(ob); if (obOculta) ob = null; body = ob ? areaObra(ob) : notFound(obOculta ? "Esta obra no está disponible ahora mismo." : "Esta obra ya no existe."); crumbs = [["repertorio", "Repertorio"], [null, ob ? ob.titulo : "Obra"]]; tab = "repertorio"; }
   else if (tab === "editar" && can("musica")) { var eo = parts[1] === "nueva" ? null : getObra(parts[1]); body = obraEditor(eo); crumbs = [["gestion", "Partituras"], [null, eo ? eo.titulo : "Nueva obra"]]; tab = "gestion"; }
   else if (tab === "repertorio") { body = areaRepertorio(); crumbs = [[null, "Repertorio"]]; }
-  else if (tab === "avisos") { body = areaAvisos(); crumbs = [[null, "Avisos"]]; }
+  else if (tab === "administrar") { location.replace(can("musica") ? "#musicos-gestion" : "#musicos-avisos"); return []; }
+  else if (tab === "avisos") { body = IS_ADMIN ? h("div", null, adminSeg("avisos"), areaAvisos()) : areaAvisos(); crumbs = [[null, "Avisos"]]; }
   else if (tab === "perfil") { body = areaPerfil(); crumbs = [[null, "Perfil"]]; }
-  else if (tab === "gestion" && can("musica")) { body = areaGestion(); crumbs = [[null, "Partituras"]]; }
+  else if (tab === "gestion" && can("musica")) { body = h("div", null, adminSeg("gestion"), areaGestion()); crumbs = [[null, "Partituras"]]; }
   else if (tab === "sugerencias" || tab === "mas") { body = h("div", null, masSeg("sugerencias"), areaSugerencias()); crumbs = [[null, "Sugerencias"]]; tab = "sugerencias"; }
   else if (tab === "rri" || tab === "reglamento" || tab === "sanciones") { var rr = tab === "sanciones" ? ["sanciones"].concat(parts.slice(1)) : parts.slice(1); body = areaRRI(rr); crumbs = rr[0] === "sanciones" ? [["rri", "Reglamento"], [null, "Mis sanciones"]] : [[null, "Reglamento"]]; tab = "rri"; }
   else { tab = "agenda"; body = areaAgenda(); crumbs = [[null, "Agenda"]]; }
@@ -2383,11 +2393,11 @@ function areaShell(tab, body, crumbs) {
   var slot = document.getElementById("top-area"); if (slot) slot.replaceChildren(top);
   return h("section", { class: "area-app" + (simulando() ? " simulating" : "") },
     h("nav", { class: "area-tabs", "aria-label": "Secciones del área de músicos" }, h("div", { class: "wrap" }, areaTabs().map(function (t) {
-      var badge = t[0] === "avisos" ? nov : t[0] === "agenda" ? pend : t[0] === "gestion" ? PRIV.peticiones.length : t[0] === "mas" ? masBadge() : 0;
-      // Naranja: secciones donde tienes herramientas por tu cargo (publicar avisos, gestionar partituras)
-      var conPermiso = t[0] === "gestion" || (t[0] === "avisos" && IS_ADMIN && !simulando());
-      var actual = t[0] === "mas" ? (tab === "sugerencias" || tab === "rri" || tab === "mas") : t[0] === tab;
-      return h("a", { href: t[0] === "mas" ? "#musicos-sugerencias" : "#musicos-" + t[0], class: conPermiso ? "perm-tab" : null, title: conPermiso ? "Tienes permisos de gestión en esta sección" : null, "aria-current": actual ? "page" : null },
+      var badge = t[0] === "avisos" ? nov : t[0] === "agenda" ? pend : t[0] === "administrar" ? nov + (can("musica") ? PRIV.peticiones.length : 0) : t[0] === "mas" ? masBadge() : 0;
+      // Naranja: «Administrar» reúne lo que puedes gestionar por tu cargo (partituras y avisos)
+      var conPermiso = t[0] === "administrar";
+      var actual = t[0] === "mas" ? (tab === "sugerencias" || tab === "rri" || tab === "mas") : t[0] === "administrar" ? (tab === "avisos" || tab === "gestion") : t[0] === tab;
+      return h("a", { href: t[0] === "mas" ? "#musicos-sugerencias" : t[0] === "administrar" ? (can("musica") ? "#musicos-gestion" : "#musicos-avisos") : "#musicos-" + t[0], class: conPermiso ? "perm-tab" : null, title: conPermiso ? "Partituras y avisos: lo que puedes gestionar por tu cargo" : null, "aria-current": actual ? "page" : null },
         icon(t[0]), t[2] ? h("span", { class: "t-label" }, h("span", { class: "t-l", text: t[1] }), h("span", { class: "t-s", text: t[2] })) : h("span", { class: "t-label", text: t[1] }), badge ? h("span", { class: "badge-n", "aria-label": badge + " pendientes", text: badge > 99 ? "99+" : String(badge) }) : null);
     }))),
     h("div", { class: "area-main" }, h("div", { class: "wrap" }, PRIV.error ? h("p", { class: "status err", text: PRIV.error }) : null,
