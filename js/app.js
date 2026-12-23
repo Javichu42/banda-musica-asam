@@ -792,8 +792,22 @@ function personAvatar(p, color, cls) {
   if (foto) return h("img", { class: (cls || "avatar") + " photo", src: blobUrl(p.foto), alt: "Foto de " + (p.nombre || ""), loading: "lazy" });
   return h("div", { class: cls || "avatar", style: "background:" + colorVar(p.color || color) }, initials(p.nombre));
 }
+// Directores: quien tiene cuenta con el puesto «Director» sale solo; los textos (cargo, presentación, trayectoria) se editan en Contenido web
+function cuentasDirectores() { return DATA.musicos.filter(function (m) { return m.user_id && isDirectorM(m); }); }
+function cargoDirector(m) { return /band[ií]n/i.test(m.formacion || "") ? "Director del Bandín" : "Director de la Banda de Música"; }
+function directoresPublicos() {
+  var cuentas = cuentasDirectores();
+  function cuentaDe(d) { return cuentas.filter(function (m) { return (d.user_id && m.user_id === d.user_id) || norm(m.nombre) === norm(d.nombre); })[0]; }
+  var manual = DATA.directores.map(function (d) {
+    var c = cuentaDe(d);
+    return c ? Object.assign({}, d, { user_id: undefined, foto: fotoPublica({ user_id: c.user_id }) }) : d;
+  });
+  var solo = cuentas.filter(function (m) { return !DATA.directores.some(function (d) { return cuentaDe(d) === m; }); })
+    .map(function (m) { return { nombre: m.nombre, cargo: cargoDirector(m), foto: fotoPublica(m), color: /band[ií]n/i.test(m.formacion || "") ? "naranja" : "azul", orden: 500 }; });
+  return manual.concat(solo).sort(byOrden);
+}
 function directorFeature(match, color, label) {
-  var d = DATA.directores.filter(function (x) { return match.test(x.cargo || ""); })[0];
+  var d = directoresPublicos().filter(function (x) { return match.test(x.cargo || ""); })[0];
   if (!d) return can("web") ? emptyBox("Añade al director desde Administración para que aparezca aquí.", "directores") : null;
   return h("article", { class: "dfeature" },
     h("div", { class: "dphoto" }, d.foto
@@ -883,7 +897,7 @@ PAGES.bandin = function () {
 };
 
 PAGES.direccion = function () {
-  var dirs = DATA.directores.slice().sort(byOrden), jp = juntaPublica(), junta = jp.list;
+  var dirs = directoresPublicos(), jp = juntaPublica(), junta = jp.list;
   return [
     headSize(pageHead("Dirección", "Quién lleva la batuta y quién sostiene la asociación", null, "verde", staffLettering("Al frente de la música", { glyphs: MUSIC_CAPS, colors: { 1: "c-verde", 4: "c-azul" }, punct: "c-naranja" })), "head-base"),
     h("section", { class: "block" }, h("div", { class: "wrap" },
@@ -1679,9 +1693,12 @@ function adminCrud(col) {
   if (editId && !current) { editId = null; EDITING[col] = null; }
   var st = statusEl();
   var form = h("form", { class: "aform", novalidate: true });
-  add(form, h("h3", { text: current ? "Editar " + S.singular : "Añadir " + S.singular + (col === "musicos" || col === "directiva" || col === "profesores" ? " (sin cuenta)" : "") }));
+  add(form, h("h3", { text: current ? "Editar " + S.singular : "Añadir " + S.singular + (col === "musicos" || col === "directiva" || col === "profesores" || col === "directores" ? " (sin cuenta)" : "") }));
   var widgets = {};
+  var conCuenta = col === "directores" && current && cuentasDirectores().some(function (m) { return (current.user_id && m.user_id === current.user_id) || norm(m.nombre) === norm(current.nombre); });
+  if (conCuenta) add(form, h("p", { class: "muted small", text: "Tiene cuenta: su foto es la de su Perfil (sale en la web si él lo ha elegido)." }));
   S.fields.forEach(function (f) {
+    if (conCuenta && f.type === "images") { widgets[f.k] = { get: function () { return { files: [], keep: [] }; }, original: [] }; return; }
     var val = current ? current[f.k] : null;
     if (!current && S.filter && f.k === S.filter.k && LIST_FILTER[col]) val = LIST_FILTER[col];
     widgets[f.k] = fieldWidget(col, f, val);
@@ -1733,11 +1750,12 @@ function adminCrud(col) {
   // Como en Músicos: quien tiene cuenta aparece en la lista (se gestiona en Personas y accesos) junto a los añadidos a mano
   var deCuentas = [];
   if (col === "directiva") deCuentas = (JUNTA_CARGOS || []).map(function (p) { return { id: "cta-" + p.user_id, user_id: p.user_id, nombre: p.nombre, cargo: p.cargo, orden: p.orden, _cuenta: true }; });
+  if (col === "directores") deCuentas = cuentasDirectores().map(function (m) { return { id: "cta-" + m.user_id, user_id: m.user_id, nombre: m.nombre, cargo: cargoDirector(m), orden: 500, _cuenta: true }; });
   if (col === "profesores") deCuentas = DATA.musicos.filter(function (m) { return m.user_id && m.profesor; }).map(function (m) { return { id: "cta-" + m.user_id, user_id: m.user_id, nombre: m.nombre, especialidad: m.especialidad || "", orden: 500, _cuenta: true }; });
   // Si alguien con cuenta también se añadió a mano con el mismo nombre, se queda la ficha a mano (editable) marcada como vinculada
   if (deCuentas.length) {
     var vinc = {};
-    all.forEach(function (x) { var c = deCuentas.filter(function (c) { return norm(c.nombre) === norm(x.nombre); })[0]; if (c) vinc[x.id] = c.user_id; });
+    all.forEach(function (x) { var c = deCuentas.filter(function (c) { return (x.user_id && c.user_id === x.user_id) || norm(c.nombre) === norm(x.nombre); })[0]; if (c) vinc[x.id] = c.user_id; });
     all = deCuentas.filter(function (c) { return !all.some(function (x) { return vinc[x.id] === c.user_id; }); })
       .concat(all.map(function (x) { return vinc[x.id] ? Object.assign({}, x, { _vinc: vinc[x.id] }) : x; }));
   }
@@ -1758,6 +1776,14 @@ function adminCrud(col) {
     var thumb = thumbId ? h("img", { src: blobUrl(thumbId), alt: "" }) : null;
     rows.push(h("div", { class: "aitem" + (it.id === editId ? " editing" : "") }, thumb,
       h("div", { class: "t", style: "flex:1" }, h("b", { text: S.title(it) || "(sin título)" }), h("span", { text: (it._cuenta || it._vinc ? "Con cuenta" + (S.sub(it) ? " · " : "") : "") + (S.sub(it) || "") })),
+      it._cuenta && col === "directores" ? h("div", { class: "acts" },
+        h("button", { class: "btn ghost small", type: "button", text: "Editar textos", onclick: function (ev) {
+          var b = ev.currentTarget; b.disabled = true; b.textContent = "Abriendo…";
+          var id = "dir-" + it.user_id;
+          DB.collection("directores").doc(id).set({ nombre: it.nombre, cargo: it.cargo, user_id: it.user_id, color: /Bandín/.test(it.cargo) ? "naranja" : "azul", orden: 500 })
+            .then(function () { return loadAll(); }).then(function () { EDITING.directores = id; render(); }, function (e) { b.disabled = false; b.textContent = "Editar textos"; alertInline(b, errMsg(e)); });
+        } }),
+        h("a", { class: "btn ghost small", href: "#admin-personas", text: "Gestionar cuenta" })) :
       it._cuenta ? h("div", { class: "acts" }, h("a", { class: "btn ghost small", href: "#admin-" + (col === "directiva" && can("cuentas") ? "cargos" : "personas"), text: col === "directiva" ? "Cambiar cargo" : "Gestionar cuenta" })) :
       h("div", { class: "acts" },
         h("button", { class: "btn ghost small", type: "button", text: "Editar", onclick: function () { EDITING[col] = it.id; render(); var f = document.querySelector(".aform input, .aform textarea"); if (f) f.focus(); } }),
