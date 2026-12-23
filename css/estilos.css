@@ -829,7 +829,7 @@ button.mus-av { cursor: zoom-in; }
    ÁREA DE MÚSICOS (estilo aplicación)
    ===================================================================== */
 .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.area-app { --ag-act: #e8505b; --ag-ens: var(--azul); --ag-otr: #8a63d2; min-height: 70vh; }
+.area-app { --ag-act: #1a9e95; --ag-ens: var(--azul); --ag-otr: #8a63d2; min-height: 70vh; }
 .area-app .ico { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; flex: none; }
 .area-app .ico svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .area-app .ico.flip svg { transform: rotate(180deg); }
@@ -2233,4 +2233,4 @@ button.pin-av { cursor: zoom-in; }
 .ev-card.tipo-actuaciones { border: 1.5px solid color-mix(in srgb, var(--tc) 60%, #000); background: color-mix(in srgb, var(--tc) 7%, var(--surface)); }
 .ev-card.tipo-actuaciones .ev-link { border-left-color: color-mix(in srgb, var(--tc) 72%, #000); }
 .ev-card.tipo-actuaciones .ev-foot { border-top-color: color-mix(in srgb, var(--tc) 30%, var(--line)); }
-.ini-row.tipo-actuaciones { background: color-mix(in srgb, #e8505b 6%, transparent); box-shadow: inset 4px 0 0 color-mix(in srgb, #e8505b 70%, #000); }
+.ini-row.tipo-actuaciones { background: color-mix(in srgb, #1a9e95 6%, transparent); box-shadow: inset 4px 0 0 color-mix(in srgb, #1a9e95 70%, #000); }
