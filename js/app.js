@@ -3199,7 +3199,8 @@ function avatarStack(list) {
 function eventCard(e, past) {
   var ans = myAnswer(e.id), me = myMusico(), conf = confirmados(e);
   var card = h("article", { class: "ev-card tipo-" + tipoGrupo(e) + (ans ? " mine-" + ans.estado : "") + (past ? " past" : "") + (e.publico === "no" ? " interno" : ""), id: "ev-" + e.id });
-  var link = h("a", { class: "ev-link", href: "#musicos-evento~" + e.id },
+  // Si el evento tiene banner, se ve de fondo (oscurecido para que se lea el texto)
+  var link = h("a", { class: "ev-link" + (e.banner ? " con-banner" : ""), href: "#musicos-evento~" + e.id, style: e.banner ? "--ban:url('" + String(new URL(blobUrl(e.banner), location.href).href).replace(/'/g, "%27") + "')" : null },
     h("span", { class: "ev-when", text: fechaLarga(e).toUpperCase() }),
     h("h3", { text: e.titulo }),
     h("span", { class: "ev-where" }, e.lugar || "", e.publico === "no" ? h("span", { class: "tag-int", text: "Interno" }) : null, e.formacion ? h("span", { class: "tag-form", text: e.formacion === "Asociación" ? "Todos" : e.formacion }) : null));

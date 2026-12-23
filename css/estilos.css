@@ -2171,3 +2171,10 @@ button.pin-av { cursor: zoom-in; }
 /* Separación entre los nombres de los días y los números */
 .week-strip .wd-head { margin-bottom: 6px; }
 .week-strip .wd-month { display: grid; gap: 4px; }
+/* Agenda: banner del evento de fondo */
+.ev-link.con-banner { position: relative; isolation: isolate; background: linear-gradient(90deg, rgba(10, 14, 22, .86) 0%, rgba(10, 14, 22, .58) 50%, rgba(10, 14, 22, .15) 100%), var(--ban) center / cover no-repeat; color: #fff; }
+.ev-link.con-banner .ev-where { color: rgba(255, 255, 255, .82); }
+.ev-link.con-banner h3 { color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, .45); }
+.ev-link.con-banner .tag-form, .ev-link.con-banner .tag-int { background: rgba(255, 255, 255, .16); color: #fff; }
+.ev-link.con-banner .ev-when { filter: brightness(1.25); }
+.week-strip .wd-head { margin-top: 6px; }
