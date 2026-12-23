@@ -5453,7 +5453,7 @@ function sancionCard(s, admin, nueva) {
   var datos = h("dl", { class: "sc-datos" },
     h("dt", { text: "Motivo" }), h("dd", null, String(s.motivo || "").split("\n").map(function (p) { return h("p", { text: p }); })),
     s.articulo ? h("dt", { text: "Reglamento" }) : null,
-    s.articulo ? h("dd", null, art ? h("a", { href: "#musicos-rri~art~" + encodeURIComponent(art.num), text: s.articulo + " →" }) : s.articulo) : null,
+    s.articulo ? h("dd", null, art ? h("a", { href: admin ? "#admin-sanciones~rri" : "#musicos-rri~art~" + encodeURIComponent(art.num), onclick: admin ? function () { SANC.irArt = art.num; } : null, text: s.articulo + " →" }) : s.articulo) : null,
     admin ? h("dt", { text: "Fecha" }) : null, admin ? h("dd", { text: fmtLong(s.fecha) }) : null,
     s.fecha_hechos ? h("dt", { text: "Hechos" }) : null, s.fecha_hechos ? h("dd", { text: fmtLong(s.fecha_hechos) }) : null);
   var pie = admin ? h("div", { class: "sc-pie" },
@@ -5500,7 +5500,7 @@ function sancionForm(s) {
     h("div", { class: "field" }, h("label", { for: pre + "-mo", text: "Motivo *" }), motivo),
     h("div", { class: "field" }, h("label", { for: pre + "-a", text: "Artículo del reglamento" }), articulo,
       h("datalist", { id: dlA }, rriArticulos().filter(function (a) { return a.num; }).map(function (a) { return h("option", { value: artRef(a) }); })),
-      !rriArticulos().length ? h("small", null, "Cuando publiquéis el ", h("a", { href: "#musicos-rri", text: "reglamento" }), ", aquí saldrán sus artículos.") : null),
+      !rriArticulos().length ? h("small", null, "Cuando publiquéis el ", h("a", { href: "#admin-sanciones~rri", text: "reglamento" }), ", aquí saldrán sus artículos.") : null),
     h("div", { class: "two" },
       h("div", { class: "field" }, h("label", { for: pre + "-f", text: "Fecha de la sanción" }), fecha),
       h("div", { class: "field" }, h("label", { for: pre + "-fh", text: "Fecha de los hechos" }), hechos)),
@@ -5560,6 +5560,14 @@ function exportarSanciones(list) {
 }
 function adminSanciones(sub) {
   if (!PRIV.loaded) { if (!PRIV.loading) reloadPrivate(); return h("div", { class: "empty" }, h("p", { text: "Cargando sanciones…" })); }
+  // El reglamento se abre aquí mismo, sin salir a la web de músicos
+  if (sub === "rri") {
+    var ir = SANC.irArt || null; SANC.irArt = null;
+    return h("div", { class: "rri sanc-rri" },
+      h("a", { class: "back", href: "#admin-sanciones" }, icon("atras"), "Volver a sanciones"),
+      h("div", { class: "ag-head" }, h("h1", { text: "Reglamento de Régimen Interno" })),
+      RRI_UI.editar && canRRI() ? rriEditor() : rriVista(ir));
+  }
   if (PRIV.sancionesError) return h("div", { class: "notice" }, h("h3", { text: "No se han podido cargar las sanciones" }), h("p", { class: "muted", text: PRIV.sancionesError + " Si es la primera vez, ejecuta supabase/sanciones.sql en el SQL Editor de Supabase." }));
   if (sub && SANC.abierta !== sub) { SANC.abierta = sub; setTimeout(function () { var el = document.getElementById("sanc-" + sub); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("flash-art"); } }, 80); }
   var all = PRIV.sanciones || [], list = filtrarSanciones(all), y = String(new Date().getFullYear());
@@ -5605,7 +5613,7 @@ function adminSanciones(sub) {
     h("div", { class: "row-head" }, h("div", null, h("h2", { text: "Sanciones" }),
       h("p", { class: "muted", text: "Cada músico ve solo las suyas en el Área de músicos → Reglamento, y le llega un aviso al móvil. Las sanciones no caducan: quedan siempre en su historial." })),
       h("div", { class: "form-acts" },
-        h("a", { class: "btn ghost small", href: "#musicos-rri", text: "📘 Reglamento (RRI)" }),
+        h("a", { class: "btn ghost small", href: "#admin-sanciones~rri", text: "📘 Reglamento (RRI)" }),
         list.length ? h("button", { class: "btn ghost small", type: "button", text: "⬇ Exportar", title: "Descargar la lista filtrada (CSV para Excel)", onclick: function () { exportarSanciones(list); } }) : null,
         can("sanciones") && !form ? h("button", { class: "btn primary small", type: "button", text: "+ Nueva sanción", onclick: function () { SANC.nueva = true; SANC.edit = null; render(); } }) : null)),
     fl || null, form,
