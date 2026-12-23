@@ -1299,7 +1299,9 @@ PAGES.admin = function (tab) {
       h("h3", { text: "Cargando datos…" }), h("p", { class: "muted", text: "Si este mensaje no desaparece, recarga la página." }))))];
   }
   if (!tab || tab === "inicio") return paginaDirectiva(tabSub || "inicio");
-  if (tab === "edicion") tab = "tareas";
+  // Tareas y reuniones solo están en el Panel de la directiva
+  if (tab === "tareas" || tab === "reuniones") return paginaDirectiva(tab);
+  if (tab === "edicion") tab = can("web") ? "directiva" : "solicitudes";
   if (tab === "contenido") tab = can("web") ? "directiva" : "tareas";
   if (can("cuentas") && !CUENTAS.loaded && !CUENTAS.loading) loadCuentas().then(function () { if (location.hash.indexOf("#admin-personas") === 0) render(); });
   var webTabs = TABS.filter(function (t) { return !TABS_JUNTA.some(function (j) { return j[0] === t[0]; }); });
@@ -1309,7 +1311,7 @@ PAGES.admin = function (tab) {
   var body;
   if (!permitido) body = h("div", { class: "notice" }, h("h3", { text: "Tu cargo no tiene acceso a esta sección" }),
     h("p", { class: "muted", text: (MI_CARGO ? "Tu cargo es «" + MI_CARGO + "». " : "") + ("Para esta sección hace falta el permiso «" + permNombre(esJunta ? (TABS_JUNTA.filter(function (j) { return j[0] === tab; })[0] || [])[2] : "web") + "».") + " Si lo necesitas, pídeselo a quien gestiona las cuentas." }),
-    h("div", { class: "form-acts" }, h("a", { class: "btn ghost small", href: "#admin-tareas", text: "Ir a las tareas de la directiva" })));
+    h("div", { class: "form-acts" }, h("a", { class: "btn ghost small", href: "#admin", text: "Ir al Panel de la directiva" })));
   else if (tab === "fotos") body = adminFotos();
   else if (tab === "contacto") body = adminContacto();
   else if (tab === "pie") body = adminPie();
@@ -1332,7 +1334,7 @@ PAGES.admin = function (tab) {
   var nombreTab = ((esWeb ? webTabs : juntaTabs).filter(function (t) { return t[0] === tab; })[0] || [0, ""])[1].replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, "");
   topDirectiva(esWeb ? [["#admin-contenido", "Contenido de la web"], [null, nombreTab]] : [[null, nombreTab]]);
   var ICO_EDIT = { tareas: "d-tareas", reuniones: "d-reuniones", solicitudes: "d-altas", sanciones: "e-sanciones", personas: "e-personas", cargos: "e-cargos" };
-  var barra = [["inicio", "Inicio", "#admin", "d-inicio"]].concat(juntaTabs.map(function (t) { return [t[0], t[1].replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, ""), "#admin-" + t[0], ICO_EDIT[t[0]] || "d-tareas"]; }));
+  var barra = [["inicio", "Inicio", "#admin", "d-inicio"]].concat(juntaTabs.filter(function (t) { return t[0] !== "tareas" && t[0] !== "reuniones"; }).map(function (t) { return [t[0], t[1].replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, ""), "#admin-" + t[0], ICO_EDIT[t[0]] || "d-tareas"]; }));
   if (can("web")) barra.push(["contenido", "Contenido web", "#admin-contenido", "e-web"]);
   var subWeb = esWeb && can("web") ? h("nav", { class: "web-sub", "aria-label": "Contenido de la web" }, webTabs.map(function (t) {
     return h("a", { href: "#admin-" + t[0], "aria-current": t[0] === tab ? "page" : null, text: t[1] });
