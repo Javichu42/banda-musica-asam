@@ -2139,3 +2139,5 @@ button.pin-av { cursor: zoom-in; }
 .wd.we.today { background: color-mix(in srgb, var(--naranja) 18%, color-mix(in srgb, var(--fg) 7%, transparent)); }
 .wd-head span.we { background: color-mix(in srgb, var(--fg) 7%, transparent); border-radius: 8px; }
 @media (prefers-color-scheme: dark) { .wd.we, .wd-head span.we { background: rgba(0, 0, 0, .28); } .wd.we:hover { background: rgba(0, 0, 0, .4); } }
+/* Mis sanciones: la nota de privacidad separada del recuadro de arriba */
+.rri .sg-priv, .sanc-empty + .sg-priv { margin-top: 18px; }
