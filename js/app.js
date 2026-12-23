@@ -104,7 +104,7 @@ var COLLECTIONS = ["directiva", "directores", "eventos", "noticias", "enlaces", 
 var MAPA_DEFECTO = "https://maps.app.goo.gl/ekUwwADRScStcLzo6";
 var DATA = JSON.parse(JSON.stringify(DEFAULTS));
 var LIVE = false;          // true cuando la base de datos responde
-var DB = null, ASSETS = null, IS_ADMIN = false, PERMS = [], MI_CARGO = "";
+var DB = null, ASSETS = null, IS_ADMIN = false, PERMS = [], MI_CARGO = "", MI_CARGO_ID = "";
 function can(p) { return IS_ADMIN && PERMS.indexOf(p) >= 0; }
 var FOTO_FILTER = "todas";
 var EDITING = {};          // colección -> id en edición
@@ -864,7 +864,7 @@ function plantilla(formacion, alt) {
             ? h("button", { type: "button", class: "mus-av", "aria-label": "Ver foto de " + m.nombre, onclick: function () { openLightbox({ asset: fpub, titulo: m.nombre + (m.instrumento ? " · " + m.instrumento : "") }); } },
                 h("img", { src: blobUrl(fpub), alt: "", loading: "lazy" }))
             : h("span", { class: "mus-av", "aria-hidden": "true", text: initials(m.nombre) });
-          return h("li", null, av, h("div", { class: "mus-name" }, h("span", { text: m.nombre }), isJefe(m) ? h("span", { class: "jefe", text: "Jefe de sección" }) : null));
+          return h("li", null, av, h("div", { class: "mus-name" }, h("span", null, m.nombre, tienePin(m) ? pinArpa() : null), isJefe(m) ? h("span", { class: "jefe", text: "Jefe de sección" }) : null));
         })));
     })) : emptyBox("Pronto publicaremos la plantilla de músicos.", "musicos")));
 }
@@ -1165,7 +1165,7 @@ var SCHEMAS = {
     group: function (d) { return (d.formacion || "") + " · " + (d.instrumento || "Otros"); } }
 };
 var PERSONAL_TABS = ["directiva", "directores", "profesores", "musicos", "perfiles"];
-var TABS_JUNTA = [["tareas", "📋 Tareas", null], ["reuniones", "🗓️ Reuniones", null], ["solicitudes", "📝 Altas de socio", null], ["sanciones", "⚖️ Sanciones", "sanciones"], ["personas", "👥 Personas y accesos", "cuentas"], ["cargos", "🏛️ Cargos", "cuentas"]];
+var TABS_JUNTA = [["tareas", "📋 Tareas", null], ["reuniones", "🗓️ Reuniones", null], ["solicitudes", "📝 Altas de socio", null], ["sanciones", "⚖️ Sanciones", "sanciones"], ["pines", "Pin de plata", "presidencia"], ["personas", "👥 Personas y accesos", "cuentas"], ["cargos", "🏛️ Cargos", "cuentas"]];
 var TABS = [["directiva", "Directiva"], ["directores", "Directores"], ["profesores", "Profesorado"], ["historia", "Historia"], ["musicos", "Músicos"], ["eventos", "Eventos"], ["noticias", "Noticias"], ["enlaces", "Enlaces y redes"], ["fotos", "Galería"], ["perfiles", "Fotos de perfil"], ["escuela", "Escuela"], ["socio", "Hacerse socio"], ["contacto", "Contacto"], ["pie", "Pie de página"]].concat(TABS_JUNTA);
 SCHEMAS.historia = { label: "Historia", singular: "hito", fields: [
     { k: "anio", l: "Año o etiqueta", req: true, ph: "1984" },
@@ -1338,7 +1338,7 @@ PAGES.admin = function (tab) {
   if (tab === "personal") tab = "directiva";
   if (can("cuentas") && !CUENTAS.loaded && !CUENTAS.loading) loadCuentas().then(function () { if (location.hash.indexOf("#admin-personas") === 0) render(); });
   var webTabs = TABS.filter(function (t) { return !TABS_JUNTA.some(function (j) { return j[0] === t[0]; }); });
-  var juntaTabs = TABS_JUNTA.filter(function (t) { return !t[2] || can(t[2]); });
+  var juntaTabs = TABS_JUNTA.filter(function (t) { return !t[2] || (t[2] === "presidencia" ? esPresidencia() : can(t[2])); });
   var esJunta = TABS_JUNTA.some(function (j) { return j[0] === tab; });
   var permitido = esJunta ? juntaTabs.some(function (j) { return j[0] === tab; }) : can("web");
   var body;
@@ -1357,6 +1357,7 @@ PAGES.admin = function (tab) {
   else if (tab === "reuniones") body = adminReuniones();
   else if (tab === "solicitudes") body = adminSolicitudes();
   else if (tab === "sanciones") body = adminSanciones(tabSub);
+  else if (tab === "pines") body = adminPines();
   else body = adminCrud(tab);
   if (tabSub === "nuevo" && tab === "directiva") setTimeout(function () {
     var f = document.querySelector(".admin-grid .aform"); if (!f) return;
@@ -1368,7 +1369,7 @@ PAGES.admin = function (tab) {
   var nombreTab = ((esWeb ? webTabs : juntaTabs).filter(function (t) { return t[0] === tab; })[0] || [0, ""])[1].replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, "");
   var enPersonal = esWeb && PERSONAL_TABS.indexOf(tab) >= 0;
   topDirectiva(esWeb ? [["#admin-contenido", "Contenido de la web"]].concat(enPersonal ? [["#admin-personal", "Personal"]] : [], [[null, nombreTab]]) : [[null, nombreTab]]);
-  var ICO_EDIT = { tareas: "d-tareas", reuniones: "d-reuniones", solicitudes: "d-altas", sanciones: "e-sanciones", personas: "e-personas", cargos: "e-cargos" };
+  var ICO_EDIT = { tareas: "d-tareas", reuniones: "d-reuniones", solicitudes: "d-altas", sanciones: "e-sanciones", pines: "e-pin", personas: "e-personas", cargos: "e-cargos" };
   var barra = [["inicio", "Inicio", "#admin", "d-inicio"]].concat(juntaTabs.filter(function (t) { return t[0] !== "tareas" && t[0] !== "reuniones"; }).map(function (t) { return [t[0], t[1].replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, ""), "#admin-" + t[0], ICO_EDIT[t[0]] || "d-tareas"]; }));
   if (can("web")) barra.push(["contenido", "Contenido web", "#admin-contenido", "e-web"]);
   // «Personal» agrupa Directiva, Directores, Profesorado y Músicos
@@ -2337,6 +2338,7 @@ function getEvento(id) { return DATA.eventos.filter(function (e) { return e.id =
 var ICONS = {
   "e-sanciones": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M8 20h8M5 7.5h14"/><path d="M5 7.5 2.5 13a2.6 2.6 0 0 0 5 0zM19 7.5 16.5 13a2.6 2.6 0 0 0 5 0z"/></svg>',
   "e-personas": '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.9-3.8 3.7-6 7-6s6.1 2.2 7 6"/><path d="M17.5 5.2a3 3 0 0 1 0 5.6M20 13.6c1 .8 1.6 2 2 3.4"/></svg>',
+  "e-pin": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5c4-1.8 6 2.6 9 2s4-2.6 5.5 1.5"/><path d="M19.5 7 7.5 21" stroke-width="2.6"/><path d="M5 3v18M3.5 21h5.5"/><path d="M8 4.2v14.3M11 5.3v10.3M14 5.6v6.6M17 5.2v3.3" stroke-width="1.1"/></svg>',
   "e-cargos": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9 12 4l8.5 5"/><path d="M5 9.5v8M9.5 9.5v8M14.5 9.5v8M19 9.5v8M3.5 20h17"/></svg>',
   "e-web": '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.2"/><path d="M3 9h18M6.5 6.8h.01M9 6.8h.01"/><path d="M8 13l-2 2 2 2M16 13l2 2-2 2M13 12.5l-2 5"/></svg>',
   administrar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg>',
@@ -4197,6 +4199,92 @@ function fotoPerfilBox(me) {
     h("label", { class: "pf-foto-btn", for: "pf-foto-in", title: "Cambiar tu foto" }, miAvatar(me, "pf-av"), h("span", { class: "pf-cam", "aria-hidden": "true", text: "📷" })),
     input, h("div", { class: "pf-foto-acts" }, h("label", { class: "linkish", for: "pf-foto-in", text: anterior ? "Cambiar foto" : "Poner foto" }), quitar), st);
 }
+// ===== Pin de plata =====
+// Lo entrega el presidente/a (normalmente en el concierto de Santa Cecilia). En la web pública sale un arpa gris junto al nombre.
+var PINES_PUB = {}, PINES = { list: null, loading: false, error: "" };
+function esPresidencia() { return IS_ADMIN && (MI_CARGO_ID === "presidencia" || MI_CARGO_ID === "admin-general"); }
+function tienePin(m) { return !!(m && m.id && PINES_PUB[m.id]); }
+var ARPA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5c4-1.8 6 2.6 9 2s4-2.6 5.5 1.5"/><path d="M19.5 7 7.5 21" stroke-width="2.6"/><path d="M5 3v18M3.5 21h5.5"/><path d="M8 4.2v14.3M11 5.3v10.3M14 5.6v6.6M17 5.2v3.3" stroke-width="1.1"/></svg>';
+function pinArpa(cls) { return h("span", { class: "pin-arpa" + (cls ? " " + cls : ""), title: "Pin de plata de la Banda", role: "img", "aria-label": "Pin de plata", html: ARPA_SVG }); }
+function cargarPines() {
+  if (!SB || !SESSION) return Promise.resolve();
+  PINES.loading = true;
+  return SB.from("pines").select("*").order("fecha", { ascending: false }).then(function (r) {
+    PINES.loading = false;
+    if (r.error) { PINES.list = []; PINES.error = /pines|relation|schema cache/i.test(r.error.message || "") ? "falta" : (r.error.message || "Error"); return; }
+    PINES.error = ""; PINES.list = r.data || [];
+  }, function (e) { PINES.loading = false; PINES.list = []; PINES.error = (e && e.message) || "Error"; });
+}
+function fechaLarga(f) { try { return new Date(f + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" }); } catch (e) { return f; } }
+function adminPines() {
+  if (!esPresidencia()) return h("div", { class: "notice" }, h("h3", { text: "Solo la presidencia" }), h("p", { class: "muted", text: "El pin de plata lo entrega el presidente/a de la asociación." }));
+  if (PINES.list === null) {
+    if (!PINES.loading) cargarPines().then(function () { if (location.hash.indexOf("#admin-pines") === 0) render(); });
+    return h("p", { class: "muted", text: "Cargando…" });
+  }
+  if (PINES.error === "falta") return h("div", { class: "notice" }, h("h3", { text: "Falta un paso" }), h("p", { class: "muted", text: "Hay que ejecutar supabase/pines.sql en el SQL Editor de Supabase." }));
+  var st = statusEl();
+  var conPin = {}; PINES.list.forEach(function (p) { conPin[p.musico_id] = p; });
+  var candidatos = DATA.musicos.filter(function (m) { return !soloProfesor(m) && !conPin[m.id]; }).sort(function (a, b) { return String(a.nombre).localeCompare(String(b.nombre), "es"); });
+  var sel = h("select", { id: "pin-mus", required: true }, h("option", { value: "", text: "Elige un músico…" }), candidatos.map(function (m) {
+    return h("option", { value: m.id, text: m.nombre + (m.instrumento ? " · " + m.instrumento : "") + (m.formacion ? " (" + m.formacion + ")" : "") });
+  }));
+  var fecha = h("input", { id: "pin-fecha", type: "date", value: todayStr(), required: true });
+  var motivo = h("textarea", { id: "pin-motivo", rows: 3, maxlength: 1000, placeholder: "Por su trayectoria y dedicación a la banda durante…" });
+  var btn = h("button", { class: "btn primary", type: "submit", text: "Dar el pin" });
+  var form = h("form", { class: "aform" }, h("h3", null, pinArpa("pin-big"), " Dar el pin de plata"),
+    h("div", { class: "field" }, h("label", { for: "pin-mus", text: "Músico" }), sel),
+    h("div", { class: "field" }, h("label", { for: "pin-fecha", text: "Fecha de entrega" }), fecha, h("small", { text: "Normalmente, el concierto de Santa Cecilia." })),
+    h("div", { class: "field" }, h("label", { for: "pin-motivo", text: "Por qué se le da" }), motivo, h("small", { text: "Un texto breve. Solo se ve dentro del área privada; en la web pública solo sale el arpa junto a su nombre." })),
+    h("div", { class: "form-acts" }, btn), st);
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var m = DATA.musicos.filter(function (x) { return x.id === sel.value; })[0];
+    if (!m) { setStatus(st, "Elige a quién se le da.", false); return; }
+    if (!fecha.value) { setStatus(st, "Pon la fecha.", false); return; }
+    btn.disabled = true; btn.textContent = "Guardando…";
+    SB.from("pines").insert({ musico_id: m.id, nombre: m.nombre, fecha: fecha.value, motivo: motivo.value.trim(), otorgado_por: MI_CARGO ? displayName() + " (" + MI_CARGO + ")" : displayName() }).then(function (r) {
+      if (r.error) throw r.error;
+      try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+      return Promise.all([cargarPines(), loadAll()]);
+    }).then(render, function (e) { btn.disabled = false; btn.textContent = "Dar el pin"; setStatus(st, /duplicate|unique/i.test((e && e.message) || "") ? "Esa persona ya tiene el pin." : errMsg(e), false); });
+  });
+  var lista = PINES.list.length ? h("div", { class: "alist" }, PINES.list.map(function (p) {
+    var quitar = h("button", { class: "btn ghost small danger", type: "button", text: "Quitar" });
+    quitar.addEventListener("click", function () {
+      if (!confirmarEnLinea(quitar)) return;
+      SB.from("pines").delete().eq("id", p.id).then(function (r) {
+        if (r.error) throw r.error;
+        try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+        return Promise.all([cargarPines(), loadAll()]);
+      }).then(render, function (e) { quitar.disabled = false; quitar.textContent = "Quitar"; alertInline(quitar, errMsg(e)); });
+    });
+    return h("div", { class: "aitem pin-item" }, pinArpa("pin-big"),
+      h("div", { class: "t", style: "flex:1" }, h("b", { text: p.nombre || "(sin nombre)" }),
+        h("span", { text: fechaLarga(p.fecha) + (p.otorgado_por ? " · lo dio " + p.otorgado_por : "") }),
+        p.motivo ? h("p", { class: "pin-motivo", text: p.motivo }) : null),
+      h("div", { class: "acts" }, quitar));
+  })) : h("div", { class: "empty" }, h("p", { text: "Todavía nadie tiene el pin de plata." }));
+  return h("div", null,
+    h("div", { class: "row-head" }, h("h2", { text: "Pin de plata" })),
+    h("p", { class: "muted", text: "Distinción que el presidente/a entrega a algunos músicos en el concierto de Santa Cecilia. Quien lo tiene lleva un arpa gris junto a su nombre en la plantilla de la web." }),
+    h("div", { class: "admin-grid" }, h("div", null, h("h3", { text: "Lo tienen (" + PINES.list.length + ")" }), lista), form));
+}
+// Botón de dos pasos: el primer clic pide confirmación
+function confirmarEnLinea(b) {
+  if (b.dataset.ok === "1") { b.disabled = true; b.textContent = "Quitando…"; return true; }
+  b.dataset.ok = "1"; b.textContent = "¿Seguro? Pulsa otra vez";
+  setTimeout(function () { if (!b.disabled) { b.dataset.ok = ""; b.textContent = "Quitar"; } }, 4000);
+  return false;
+}
+function miPinBox(me) {
+  if (!me || !tienePin(me)) return null;
+  var p = (PINES.list || []).filter(function (x) { return x.musico_id === me.id; })[0];
+  if (PINES.list === null && !PINES.loading) cargarPines().then(function () { if (location.hash.indexOf("#musicos-perfil") === 0) render(); });
+  return h("div", { class: "pf-pin" }, pinArpa("pin-big"),
+    h("div", null, h("strong", { text: "Tienes el pin de plata de la Banda" }),
+      p ? h("small", { class: "muted", text: "Entregado el " + fechaLarga(p.fecha) + (p.motivo ? ". " + p.motivo : "") }) : null));
+}
 // «Mostrar mi foto en la web»: cada persona decide si su foto sale en la plantilla, la Junta o el Profesorado
 function fotoPublicaBox() {
   var st = h("small", { class: "muted", role: "status" });
@@ -4301,6 +4389,7 @@ function areaPerfil() {
       h("div", null, h("h1", { text: me ? me.nombre : displayName() }),
         h("p", { class: "muted", text: me ? (soloProfesor(me) ? fichaTxt(me) : [INST.canonical(me.instrumento) + (me.voz ? " " + vocesTxt([INST.normVoz(me.voz)]) : ""), me.formacion, isJefe(me) ? "Jefe de sección" : isDirectorM(me) ? "Dirección" : "", esProfesor(me) ? "Profesor/a" : ""].filter(Boolean).join(" · ")) : "Administración: ves todas las convocatorias y partituras" })),
       h("button", { class: "btn ghost small", type: "button", style: "margin-left:auto", text: "Cerrar sesión", onclick: function () { cerrarSesion(); } })),
+    miPinBox(me),
     fotoPublicaBox(),
     stats,
     h("div", { class: "admin-grid" },
@@ -4471,7 +4560,7 @@ var PERMISOS_DEF = [["web", "Editar la web", "Textos, noticias, eventos, fotos y
   ["musica", "Área de músicos", "Partituras, agenda y eventos, avisos y pase de lista."],
   ["cuentas", "Cuentas y permisos", "Crear cuentas, dar accesos y cambiar los cargos."],
   ["sanciones", "Reglamento y sanciones", "Poner y revisar sanciones y editar el Reglamento de Régimen Interno."]];
-function permNombre(p) { var d = PERMISOS_DEF.filter(function (x) { return x[0] === p; })[0]; return d ? d[1] : p; }
+function permNombre(p) { var d = PERMISOS_DEF.filter(function (x) { return x[0] === p; })[0]; return d ? d[1] : (p === "presidencia" ? "ser presidente/a" : p); }
 var CUENTAS = { loaded: false, loading: false, list: [], cargos: [], me: null, error: "", edit: null, filtro: "todos", buscar: "" };
 function loadCuentas() {
   CUENTAS.loading = true;
@@ -5460,16 +5549,17 @@ function check(res) { if (res && res.error) throw res.error; return res; }
 var CACHE_KEY = "asam-contenido-v1";
 // Junta directiva pública: personas con cargo (menos Administrador general). null = aún no disponible
 var JUNTA_CARGOS = null;
-function cacheContenido() { try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); if (c && c.rows) { aplicarContenido(c.rows); if (c.junta) JUNTA_CARGOS = c.junta; if (c.fotos) FOTOS_PUB = c.fotos; return true; } } catch (e) {} return false; }
+function cacheContenido() { try { var c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); if (c && c.rows) { aplicarContenido(c.rows); if (c.junta) JUNTA_CARGOS = c.junta; if (c.fotos) FOTOS_PUB = c.fotos; if (c.pines) PINES_PUB = c.pines; return true; } } catch (e) {} return false; }
 function loadAll() {
   var junta = SB.rpc("directiva_publica").then(function (r) { return r && !r.error && Array.isArray(r.data) ? r.data : null; }, function () { return null; });
   var fotos = SB.rpc("fotos_publicas").then(function (r) { if (!r || r.error || !Array.isArray(r.data)) return null; var m = {}; r.data.forEach(function (f) { m[f.user_id] = f.foto; }); return m; }, function () { return null; });
-  return Promise.all([SB.from("contenido").select("coleccion,id,datos"), junta, fotos]).then(function (rs) {
+  var pines = SB.rpc("pines_publicos").then(function (r) { if (!r || r.error || !Array.isArray(r.data)) return null; var m = {}; r.data.forEach(function (p) { m[p.musico_id] = true; }); return m; }, function () { return null; });
+  return Promise.all([SB.from("contenido").select("coleccion,id,datos"), junta, fotos, pines]).then(function (rs) {
     var res = rs[0];
     check(res);
-    JUNTA_CARGOS = rs[1]; FOTOS_PUB = rs[2];
+    JUNTA_CARGOS = rs[1]; FOTOS_PUB = rs[2]; PINES_PUB = rs[3] || {};
     aplicarContenido(res.data || []);
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), rows: res.data || [], junta: JUNTA_CARGOS, fotos: FOTOS_PUB })); } catch (e) {}
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), rows: res.data || [], junta: JUNTA_CARGOS, fotos: FOTOS_PUB, pines: PINES_PUB })); } catch (e) {}
   });
 }
 // Lista de la Junta para la página Dirección: la de los cargos si existe; si no, la que se escribió a mano
@@ -5575,7 +5665,7 @@ function refreshAdmin() {
   if (!SESSION) { IS_ADMIN = false; PERMS = []; MI_CARGO = ""; ASSETS = null; updateNav(); return Promise.resolve(); }
   function done() { ASSETS = can("web") ? ASSETS_ADAPTER : null; updateNav(); }
   return SB.rpc("mis_permisos").then(function (r) {
-    if (!r.error && r.data) { IS_ADMIN = r.data.admin === true; PERMS = IS_ADMIN ? (r.data.permisos || []) : []; MI_CARGO = r.data.cargo || ""; MI_FOTO = r.data.foto || ""; MI_FOTO_PUB = r.data.foto_publica === true; MI_FOTO_OCULTA = r.data.foto_oculta === true; return done(); }
+    if (!r.error && r.data) { IS_ADMIN = r.data.admin === true; PERMS = IS_ADMIN ? (r.data.permisos || []) : []; MI_CARGO = r.data.cargo || ""; MI_CARGO_ID = r.data.cargo_id || ""; MI_FOTO = r.data.foto || ""; MI_FOTO_PUB = r.data.foto_publica === true; MI_FOTO_OCULTA = r.data.foto_oculta === true; return done(); }
     // Base de datos sin cargos todavía (falta supabase/directiva.sql): todo administrador puede todo
     return SB.rpc("es_admin").then(function (r2) { IS_ADMIN = !r2.error && r2.data === true; PERMS = IS_ADMIN ? ["web", "musica", "cuentas"] : []; MI_CARGO = ""; done(); });
   }).catch(function () { IS_ADMIN = false; PERMS = []; ASSETS = null; updateNav(); });
