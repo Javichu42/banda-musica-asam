@@ -2193,3 +2193,9 @@ button.pin-av { cursor: zoom-in; }
   :root:not([data-theme="light"]) .det-map iframe { filter: invert(90%) hue-rotate(180deg) brightness(.95) contrast(.9); }
 }
 :root[data-theme="dark"] .det-map iframe { filter: invert(90%) hue-rotate(180deg) brightness(.95) contrast(.9); }
+/* «Convocatorias sin responder»: menos hueco arriba y abajo */
+.ini > .ini-pend { margin: -14px 0 -10px; padding: 8px 14px; }
+.ini > .ini-pend:first-child { margin-top: 0; }
+.agenda .ag-pend { margin: 6px 0 8px; padding: 8px 14px; }
+@media (max-width: 560px) { .ini > .ini-pend { margin: -10px 0 -8px; } .ini > .ini-pend:first-child { margin-top: 0; } }
+.agenda .ag-pend, .ini > .ini-pend { font-size: .88rem; line-height: 1.3; }
