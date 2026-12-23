@@ -2099,3 +2099,35 @@ button.pin-av { cursor: zoom-in; }
 .ev-edit-form { margin-top: 4px; }
 .ban-prev { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
 .ban-prev img { width: 180px; aspect-ratio: 16 / 6; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+/* Inicio en el móvil: tamaños fijos (no dependen del tamaño de la foto) y todo más compacto */
+.ini { width: 100%; min-width: 0; box-sizing: border-box; }
+.ini-card, .ini-row, .ini-row-link, .ini-row-txt { min-width: 0; max-width: 100%; }
+.ini-hero-img { position: relative; aspect-ratio: auto; height: 240px; max-height: none; }
+.ini-hero-img img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
+.ini-row-txt h3, .ini-hero-txt h2 { overflow-wrap: anywhere; }
+.evd-banner { position: relative; aspect-ratio: auto; height: 220px; }
+.evd-banner img { position: absolute; inset: 0; }
+@media (max-width: 560px) {
+  .ini { gap: 26px; margin-top: 0; }
+  .ini-hero-img, .ini-sin-img { height: 140px; }
+  .ini-sin-img .ico { width: 40px; height: 40px; }
+  .ini-hero-txt { gap: 4px; padding: 14px 16px 12px; }
+  .ini-hero-txt h2 { font-size: 1.22rem; }
+  .ini-when { font-size: .76rem; }
+  .ini-where { font-size: .8rem; }
+  .ini-hero-foot { padding: 10px 16px 12px; gap: 8px; }
+  .ini-hero-foot .who-txt { font-size: .82rem; }
+  .ini-week { padding: 18px 0 2px; }
+  .ini-row { padding: 10px 14px; gap: 8px; }
+  .ini-row-txt h3 { font-size: .98rem; }
+  .ini-row .ini-when { font-size: .72rem; }
+  .ini-row .ini-where { font-size: .78rem; }
+  .ini-thumb { width: 46px; height: 46px; border-radius: 10px; }
+  .ini .rsvp-round { gap: 6px; flex: none; }
+  .ini .rsvp-round .rb { width: 36px; height: 36px; }
+  .ini .rsvp-round .rb .ico { width: 16px; height: 16px; }
+  .ini .ans-pill { padding: 6px 10px; font-size: .74rem; }
+  .ini-pill { font-size: .66rem; padding: 4px 12px; }
+  .ini-pend { font-size: .86rem; }
+  .evd-banner { height: 150px; }
+}
