@@ -1939,3 +1939,9 @@ body.in-area > footer { display: none; }
 .pf-pin { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; padding: 12px 16px; border-radius: 14px; border: 1px solid var(--line); background: linear-gradient(120deg, var(--surface), var(--surface-2)); }
 .pf-pin > div { display: grid; gap: 2px; }
 @media (prefers-color-scheme: dark) { .pin-arpa { color: #aab3c2; } .pin-arpa.pin-big { background: linear-gradient(145deg, #3a4355, #262e3d); color: #c9d0dc; } }
+.pin-modo { margin: 0 0 14px; }
+.pin-arch-h { margin: 26px 0 2px; }
+.pines-pub h2 { display: flex; align-items: center; gap: 10px; }
+.pines-grid { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+.pines-grid li { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 12px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.pines-grid .pin-dep { color: var(--muted); font-weight: 400; }
