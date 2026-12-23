@@ -2015,3 +2015,5 @@ button.pin-av { cursor: zoom-in; }
 .personas-panel > .admin-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 600px); }
 .personas-panel > .admin-grid > form { position: sticky; top: 132px; max-height: calc(100vh - 148px); overflow: auto; }
 @media (max-width: 1000px) { .personas-panel > .admin-grid { grid-template-columns: 1fr; } .personas-panel > .admin-grid > form { position: static; max-height: none; } }
+.role.r-dirm { background: color-mix(in srgb, #8a63d2 13%, var(--surface)); border-color: color-mix(in srgb, #8a63d2 45%, var(--line)); color: #6a3fc0; }
+@media (prefers-color-scheme: dark) { .role.r-dirm { color: #c4a8ff; } }
