@@ -1164,6 +1164,7 @@ var SCHEMAS = {
     filter: { k: "formacion", label: "Formación", options: ["Banda", "Bandín", "Banda y Bandín"] },
     group: function (d) { return (d.formacion || "") + " · " + (d.instrumento || "Otros"); } }
 };
+var PERSONAL_TABS = ["directiva", "directores", "profesores", "musicos", "perfiles"];
 var TABS_JUNTA = [["tareas", "📋 Tareas", null], ["reuniones", "🗓️ Reuniones", null], ["solicitudes", "📝 Altas de socio", null], ["sanciones", "⚖️ Sanciones", "sanciones"], ["personas", "👥 Personas y accesos", "cuentas"], ["cargos", "🏛️ Cargos", "cuentas"]];
 var TABS = [["directiva", "Directiva"], ["directores", "Directores"], ["profesores", "Profesorado"], ["historia", "Historia"], ["musicos", "Músicos"], ["eventos", "Eventos"], ["noticias", "Noticias"], ["enlaces", "Enlaces y redes"], ["fotos", "Galería"], ["perfiles", "Fotos de perfil"], ["escuela", "Escuela"], ["socio", "Hacerse socio"], ["contacto", "Contacto"], ["pie", "Pie de página"]].concat(TABS_JUNTA);
 SCHEMAS.historia = { label: "Historia", singular: "hito", fields: [
@@ -1334,6 +1335,7 @@ PAGES.admin = function (tab) {
   if (tab === "tareas" || tab === "reuniones") return paginaDirectiva(tab);
   if (tab === "edicion") tab = can("web") ? "directiva" : "solicitudes";
   if (tab === "contenido") tab = can("web") ? "directiva" : "tareas";
+  if (tab === "personal") tab = "directiva";
   if (can("cuentas") && !CUENTAS.loaded && !CUENTAS.loading) loadCuentas().then(function () { if (location.hash.indexOf("#admin-personas") === 0) render(); });
   var webTabs = TABS.filter(function (t) { return !TABS_JUNTA.some(function (j) { return j[0] === t[0]; }); });
   var juntaTabs = TABS_JUNTA.filter(function (t) { return !t[2] || can(t[2]); });
@@ -1364,13 +1366,25 @@ PAGES.admin = function (tab) {
   var esWeb = !esJunta;
   var actualJ = esWeb ? "contenido" : tab;
   var nombreTab = ((esWeb ? webTabs : juntaTabs).filter(function (t) { return t[0] === tab; })[0] || [0, ""])[1].replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, "");
-  topDirectiva(esWeb ? [["#admin-contenido", "Contenido de la web"], [null, nombreTab]] : [[null, nombreTab]]);
+  var enPersonal = esWeb && PERSONAL_TABS.indexOf(tab) >= 0;
+  topDirectiva(esWeb ? [["#admin-contenido", "Contenido de la web"]].concat(enPersonal ? [["#admin-personal", "Personal"]] : [], [[null, nombreTab]]) : [[null, nombreTab]]);
   var ICO_EDIT = { tareas: "d-tareas", reuniones: "d-reuniones", solicitudes: "d-altas", sanciones: "e-sanciones", personas: "e-personas", cargos: "e-cargos" };
   var barra = [["inicio", "Inicio", "#admin", "d-inicio"]].concat(juntaTabs.filter(function (t) { return t[0] !== "tareas" && t[0] !== "reuniones"; }).map(function (t) { return [t[0], t[1].replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, ""), "#admin-" + t[0], ICO_EDIT[t[0]] || "d-tareas"]; }));
   if (can("web")) barra.push(["contenido", "Contenido web", "#admin-contenido", "e-web"]);
-  var subWeb = esWeb && can("web") ? h("nav", { class: "web-sub", "aria-label": "Contenido de la web" }, webTabs.map(function (t) {
-    return h("a", { href: "#admin-" + t[0], "aria-current": t[0] === tab ? "page" : null, text: t[1] });
-  })) : null;
+  // «Personal» agrupa Directiva, Directores, Profesorado y Músicos
+  var chips = [], puesto = false;
+  webTabs.forEach(function (t) {
+    if (PERSONAL_TABS.indexOf(t[0]) >= 0) {
+      if (!puesto) { puesto = true; chips.push(h("a", { href: "#admin-personal", class: "web-folder", "aria-current": enPersonal ? "page" : null, text: "Personal" })); }
+      return;
+    }
+    chips.push(h("a", { href: "#admin-" + t[0], "aria-current": t[0] === tab ? "page" : null, text: t[1] }));
+  });
+  var subWeb = esWeb && can("web") ? [h("nav", { class: "web-sub", "aria-label": "Contenido de la web" }, chips),
+    enPersonal ? h("nav", { class: "web-sub web-sub2", "aria-label": "Personal" }, PERSONAL_TABS.map(function (k) {
+      var t = webTabs.filter(function (x) { return x[0] === k; })[0];
+      return t ? h("a", { href: "#admin-" + k, "aria-current": k === tab ? "page" : null, text: t[1] }) : null;
+    })) : null] : null;
   // En el móvil la barra se desliza: que se vea la pestaña en la que estás
   setTimeout(function () {
     var c = document.querySelector(".edit-tabs .wrap"), act = c && c.querySelector('[aria-current="page"]');

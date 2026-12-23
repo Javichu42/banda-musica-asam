@@ -1927,3 +1927,7 @@ body.in-area > footer { display: none; }
 .fp-info { display: grid; gap: 2px; flex: 1; min-width: 0; }
 .fp-info strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .btn.danger { color: #b3261e; border-color: #e7b4b0; }
+/* Contenido web › Personal (carpeta con Directiva, Directores, Profesorado y Músicos) */
+.web-sub .web-folder::after { content: " ▾"; font-size: .75em; }
+.web-sub2 { margin-top: -10px; background: var(--surface-2); border-style: dashed; }
+.web-sub2 a[aria-current="page"] { background: var(--azul-ink); }
