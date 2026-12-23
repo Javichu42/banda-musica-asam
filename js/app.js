@@ -1004,18 +1004,14 @@ PAGES.escuela = function () {
     headSize(pageHead("Escuela de música", E.titulo || "Escuela de música", E.intro || null, null, staffLettering("Anímate a tocar con nosotros", { glyphs: MUSIC_CAPS, colors: { 0: "c-naranja", 2: "c-azul", 4: "c-verde" }, punct: "c-naranja" }), null, "img/fondos/escuela.jpg"), "head-photo"),
     h("section", { class: "block escuela-first" }, h("div", { class: "wrap" },
       can("web") ? h("div", { class: "row-head" }, h("span"), adminLink("escuela", "Editar la escuela")) : null,
-      // Desplegables para que no ocupen tanto
-      sedes.length ? h("details", { class: "esc-fold" },
-        h("summary", null, h("span", { class: "esc-fold-t", text: "¿Dónde se dan las clases?" }), h("span", { class: "esc-fold-n", text: sedes.length + (sedes.length === 1 ? " sede" : " sedes") })),
-        h("div", { class: "sedes-wide" }, sedesCard(sedes))) : null,
-      semana.length ? h("details", { class: "esc-fold" },
-        h("summary", null, h("span", { class: "esc-fold-t", text: "Clases semanales" }),
-          E.edad ? h("span", { class: "age-badge", text: E.edad }) : h("span", { class: "esc-fold-n", text: semana.length + " clases" })),
+      sedes.length ? h("div", { class: "sedes-wide" }, sedesCard(sedes)) : null,
+      h("div", { class: "row-head" }, h("div", null, h("h2", { text: "Clases semanales" })),
+        E.edad ? h("span", { class: "age-badge", text: E.edad }) : null),
       h("div", { class: "week" }, semana.map(function (w) {
         return h("div", { class: "wk" }, h("span", { class: "wk-time", style: "color:" + colorVar(w.color) }, w.duracion || ""),
           h("h3", null, h("i", { class: "dot", style: "background:" + colorVar(w.color) }), w.nombre || ""), w.texto ? h("p", { text: w.texto }) : null,
           (w.enlace && (/^#[a-z]+$/.test(w.enlace) || safeUrl(w.enlace))) ? h("a", { class: "btn ghost small wk-link", href: w.enlace, target: /^#/.test(w.enlace) ? null : "_blank", rel: /^#/.test(w.enlace) ? null : "noopener", text: (w.boton || "Saber más") + " →" }) : null);
-      }))) : null
+      })),
       )),
     cuotas.length ? h("section", { class: "block alt" }, h("div", { class: "wrap" },
       h("div", { class: "row-head" }, h("div", null, h("h2", { text: E.cuotasTitulo || "Cuotas" }), h("p", { class: "muted", text: "Precios por " + periodo }))),
@@ -1961,6 +1957,9 @@ function adminEscuela() {
   function input(id, val, ph, type) { var i = h("input", { id: id, type: type || "text", placeholder: ph || null }); i.value = val == null ? "" : val; return i; }
   function colorSel(id, val) { return h("select", { id: id }, COLORS.map(function (c) { return h("option", { value: c[0], text: c[1], selected: val === c[0] || null }); })); }
   function field(id, label, el, help) { return h("div", { class: "field" }, h("label", { for: id, text: label }), el, help ? h("small", { text: help }) : null); }
+  function plegable(titulo, resumen, hijos) {
+    return h("details", { class: "adm-fold" }, h("summary", null, h("span", { text: titulo }), h("small", { class: "muted", text: resumen })), h("div", { class: "adm-fold-in" }, hijos));
+  }
 
   var titulo = input("es-titulo", E.titulo), intro = h("textarea", { id: "es-intro", style: "min-height:70px" }); intro.value = E.intro || "";
   var edad = input("es-edad", E.edad, "Abierto a partir de 6 años");
@@ -2019,15 +2018,16 @@ function adminEscuela() {
   var form = h("form", { class: "aform", style: "position:static;max-width:900px", novalidate: true },
     h("h3", { text: "Página de la Escuela" }),
     field("es-titulo", "Título", titulo), field("es-intro", "Presentación", intro), field("es-edad", "Edad / etiqueta", edad),
-    h("h3", { text: "Clases semanales", style: "margin-top:10px" }), semBox,
-    h("button", { class: "btn ghost small", type: "button", style: "justify-self:start", text: "+ Añadir actividad", onclick: function () { semRow({ color: "azul" }); } }),
-    h("h3", { text: "¿Dónde se dan las clases?", style: "margin-top:10px" }), sedBox,
-    h("button", { class: "btn ghost small", type: "button", style: "justify-self:start", text: "+ Añadir sede", onclick: function () { sedRow({ color: "azul" }); } }),
-    h("h3", { text: "Cuotas", style: "margin-top:10px" }),
-    field("es-ctit", "Título de las cuotas", cuotasTitulo), field("es-per", "Periodo de los precios", periodo, "Se muestra como «90 € / trimestre»."),
-    cuoBox,
-    h("button", { class: "btn ghost small", type: "button", style: "justify-self:start", text: "+ Añadir cuota", onclick: function () { cuoRow({ color: "azul" }); } }),
-    field("es-pago", "Forma de pago", pago, "Separa las opciones con comas."),
+    // Secciones desplegables para que el formulario no ocupe tanto
+    plegable("Clases semanales", (E.semana || []).length + " actividades", [semBox,
+      h("button", { class: "btn ghost small", type: "button", style: "justify-self:start", text: "+ Añadir actividad", onclick: function () { semRow({ color: "azul" }); } })]),
+    plegable("¿Dónde se dan las clases?", normSedes(E.sedes).length + " sedes", [sedBox,
+      h("button", { class: "btn ghost small", type: "button", style: "justify-self:start", text: "+ Añadir sede", onclick: function () { sedRow({ color: "azul" }); } })]),
+    plegable("Cuotas", (E.cuotas || []).length + " cuotas", [
+      field("es-ctit", "Título de las cuotas", cuotasTitulo), field("es-per", "Periodo de los precios", periodo, "Se muestra como «90 € / trimestre»."),
+      cuoBox,
+      h("button", { class: "btn ghost small", type: "button", style: "justify-self:start", text: "+ Añadir cuota", onclick: function () { cuoRow({ color: "azul" }); } }),
+      field("es-pago", "Forma de pago", pago, "Separa las opciones con comas.")]),
     h("div", { class: "form-acts" }, save), st);
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
