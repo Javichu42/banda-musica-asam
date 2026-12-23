@@ -3293,6 +3293,7 @@ function areaEvento(e, tab) {
   var tabs = [["detalles", "Detalles"], ["repertorio", "Repertorio", obras.length], ["miembros", "Miembros", conv.length]];
   var body;
   if (tab === "repertorio") body = eventoRepertorio(e, obras);
+  else if (tab === "lista" && puedePasarLista()) { body = eventoPaseLista(e, conv); tab = "miembros"; }
   else if (tab === "miembros") body = eventoMiembros(e, conv);
   else { tab = "detalles"; body = AREA.editEv === e.id && can("musica") ? eventoEditForm(e) : eventoDetalles(e); }
   return h("div", { class: "ev-detail" },
@@ -3512,6 +3513,51 @@ function eventoRepertorio(e, obras) {
     })),
     can("musica") ? h("p", { class: "muted small", text: obras.length > 1 ? "Usa las flechas para poner las obras en el orden del concierto." : "" }) : null);
 }
+// Pasar lista: cualquiera de la directiva (y quien tiene el permiso del Área de músicos)
+function puedePasarLista() { return !simulando() && (can("musica") || esDirectiva()); }
+function marcarPase(evId, uid, valor) {
+  // valor: true presente, false ausente, null sin marcar
+  var q = valor === null ? SB.from("pase_lista").delete().eq("evento_id", evId).eq("user_id", uid)
+    : SB.from("pase_lista").upsert({ evento_id: evId, user_id: uid, presente: valor });
+  return q.then(check).then(function () { var p = PRIV.pase[evId] = PRIV.pase[evId] || {}; if (valor === null) delete p[uid]; else p[uid] = valor; });
+}
+function eventoPaseLista(e, conv) {
+  var a = PRIV.asist[e.id] || {}, pase = PRIV.pase[e.id] || {};
+  var st = h("p", { class: "status", role: "status" });
+  var presentes = conv.filter(function (m) { return pase[m.user_id] === true; }).length;
+  var ausentes = conv.filter(function (m) { return pase[m.user_id] === false; }).length;
+  var faltan = conv.length - presentes - ausentes;
+  function error(er) { st.className = "status err"; st.textContent = /row-level|policy|security/i.test((er && er.message) || "") ? "Falta ejecutar supabase/pase-lista-directiva.sql en Supabase." : errMsg(er); }
+  var iban = conv.filter(function (m) { return a[m.user_id] && a[m.user_id].estado === "si" && pase[m.user_id] === undefined; });
+  var marcarIban = iban.length ? h("button", { class: "btn ghost small", type: "button", text: "✓ Marcar presentes a los que dijeron «Iré» (" + iban.length + ")", onclick: function (ev) {
+    ev.currentTarget.disabled = true;
+    iban.reduce(function (p, m) { return p.then(function () { return marcarPase(e.id, m.user_id, true); }); }, Promise.resolve()).then(render, error);
+  } }) : null;
+  return h("div", { class: "evd-body pase" },
+    h("div", { class: "pase-head" },
+      h("a", { class: "back", href: "#musicos-evento~" + e.id + "~miembros" }, icon("atras"), "Miembros"),
+      h("h2", { text: "Pasar lista" }),
+      h("div", { class: "pase-sum" },
+        h("span", { class: "ps ps-si", text: presentes + " presentes" }), h("span", { class: "ps ps-no", text: ausentes + " ausentes" }), h("span", { class: "ps ps-nada", text: faltan + " sin marcar" })),
+      h("p", { class: "muted small", text: "Toca a cada persona: una vez presente, otra ausente y otra para dejarla sin marcar. Se guarda al momento." }),
+      marcarIban, st),
+    h("div", { class: "pase-list" }, groupByInstrument(conv).map(function (g) {
+      return h("div", { class: "pase-group" }, h("h4", { text: g.name }), g.items.map(function (m) {
+        var v = pase[m.user_id], r = a[m.user_id];
+        var cls = v === true ? "si" : v === false ? "no" : "nada";
+        var b = h("button", { type: "button", class: "pase-row pr-" + cls, "aria-pressed": v === true ? "true" : "false" },
+          personAvatar(m, "azul", "av-mid"),
+          h("span", { class: "pr-txt" }, h("b", { text: m.nombre }), h("small", { text: r ? (ESTADO_CORTO[r.estado] + (r.motivo ? " · «" + r.motivo + "»" : "")) : "No respondió" })),
+          h("span", { class: "pr-mark", text: v === true ? "Presente" : v === false ? "Ausente" : "—" }));
+        b.addEventListener("click", function () {
+          var nuevo = v === true ? false : v === false ? null : true;
+          b.disabled = true;
+          marcarPase(e.id, m.user_id, nuevo).then(render, function (er) { b.disabled = false; error(er); });
+        });
+        return b;
+      }));
+    })));
+}
 function eventoMiembros(e, conv) {
   var a = PRIV.asist[e.id] || {}, pase = PRIV.pase[e.id] || {}, c = cuentaAsist(e);
   if (!conv.length) return h("div", { class: "empty" }, h("p", { text: "No hay músicos con cuenta convocados a este evento." }));
@@ -3519,7 +3565,7 @@ function eventoMiembros(e, conv) {
     h("div", { class: "asist-sum big" },
       h("span", { class: "st st-si", text: "Asistirán: " + c.si }), h("span", { class: "st st-no", text: "No: " + c.no }),
       h("span", { class: "st st-duda", text: "Duda: " + c.duda }), h("span", { class: "st st-nada", text: "Sin responder: " + c.nada })),
-    can("musica") ? h("p", { class: "muted small", text: "Marca «Presente» el día del evento para pasar lista." }) : null,
+    puedePasarLista() ? h("a", { class: "btn primary pl-go", href: "#musicos-evento~" + e.id + "~lista" }, "📋 Pasar lista") : null,
     h("div", { class: "members" }, groupByInstrument(conv).map(function (g) {
       return h("div", { class: "mem-group" }, h("h4", null, h("span", { text: g.name }), h("small", { text: g.items.filter(function (m) { return a[m.user_id] && a[m.user_id].estado === "si"; }).length + "/" + g.items.length })),
         g.items.map(function (m) {
@@ -3527,7 +3573,7 @@ function eventoMiembros(e, conv) {
           var row = h("div", { class: "mem-row" }, personAvatar(m, "azul", "av-mid"),
             h("div", { class: "mem-txt" }, h("b", { text: m.nombre + (isJefe(m) ? " · jefe" : "") }), r && r.motivo ? h("small", { text: "«" + r.motivo + "»" }) : (m.voz ? h("small", { text: "Voz " + vocesTxt([INST.normVoz(m.voz)]) }) : null)),
             h("span", { class: "mem-st st-" + est, text: est === "nada" ? "Sin responder" : ESTADOS[est] }));
-          if (can("musica")) {
+          if (puedePasarLista()) {
             var cb = h("input", { type: "checkbox", id: "pl-" + e.id + "-" + m.user_id, checked: pase[m.user_id] === true || null });
             cb.addEventListener("change", function () {
               cb.disabled = true;

@@ -2283,3 +2283,21 @@ button.pin-av { cursor: zoom-in; }
 .motivo-box p { margin: 0; }
 .motivo-box textarea { width: 100%; min-height: 84px; resize: vertical; font: inherit; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); padding: 10px 12px; box-sizing: border-box; }
 .motivo-box .form-acts { margin: 0; }
+/* Pasar lista */
+.pl-go { justify-self: start; margin: 4px 0 6px; }
+.pase-head { display: grid; gap: 8px; margin-bottom: 14px; }
+.pase-head h2 { margin: 0; }
+.pase-sum { display: flex; flex-wrap: wrap; gap: 6px; }
+.ps { font-weight: 700; font-size: .82rem; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); }
+.ps-si { color: var(--verde); } .ps-no { color: var(--danger); } .ps-nada { color: var(--muted); }
+.pase-list { display: grid; gap: 16px; }
+.pase-group { display: grid; gap: 6px; }
+.pase-group h4 { margin: 0 0 2px; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.pase-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); color: var(--fg); font: inherit; cursor: pointer; }
+.pase-row .pr-txt { display: grid; gap: 1px; flex: 1; min-width: 0; }
+.pase-row .pr-txt small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pase-row .pr-mark { flex: none; font-weight: 800; font-size: .82rem; padding: 6px 12px; border-radius: 999px; background: var(--surface-2); color: var(--muted); min-width: 84px; text-align: center; }
+.pase-row.pr-si { border-color: color-mix(in srgb, var(--verde) 55%, var(--line)); background: color-mix(in srgb, var(--verde) 10%, var(--surface)); }
+.pase-row.pr-si .pr-mark { background: var(--verde); color: #fff; }
+.pase-row.pr-no { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
+.pase-row.pr-no .pr-mark { background: var(--danger); color: #fff; }
