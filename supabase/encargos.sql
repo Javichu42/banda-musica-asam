@@ -160,6 +160,10 @@ create policy "Fotos: borrado permiso prensa" on storage.objects for delete to a
   using (bucket_id = 'fotos' and name not like 'perfiles/%' and public.tiene_permiso('prensa'));
 
 -- 3. Cargo nuevo: Encargado/a de galería y noticias ---------------------
+-- (antes hay que admitir el permiso nuevo en la lista de permisos válidos)
+alter table public.cargos drop constraint if exists cargos_permisos_validos;
+alter table public.cargos add constraint cargos_permisos_validos
+  check (permisos <@ array['web', 'musica', 'cuentas', 'sanciones', 'prensa']);
 insert into public.cargos (id, nombre, descripcion, orden, permisos, encargo)
 values ('galeria-noticias', 'Encargado/a de galería y noticias', 'Sube fotos a la galería y publica noticias. No es de la directiva.', 80, array['prensa'], true)
 on conflict (id) do update set permisos = excluded.permisos, encargo = true;
