@@ -2161,3 +2161,10 @@ button.pin-av { cursor: zoom-in; }
   .agenda > .ag-head .seg { order: 2; }
   .agenda > .ag-head .ag-new { order: 3; }
 }
+/* Agenda: la fila del mes más baja (los días quedan igual) */
+.week-strip { padding-top: 6px; }
+.ws-nav { margin-bottom: 0; min-height: 0; }
+.ws-nav .ico-btn { width: 30px; height: 30px; }
+.ws-month { padding: 3px 8px; font-size: .9rem; }
+.ws-hoy { padding: 4px 12px; font-size: .78rem; min-height: 0; }
+.week-strip .ws-hoy { height: 28px; padding: 0 12px; line-height: 1; display: inline-flex; align-items: center; }

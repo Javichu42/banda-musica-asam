@@ -3144,7 +3144,8 @@ function weekStrip(all) {
   var nav = h("div", { class: "ws-nav" },
     h("button", { type: "button", class: "ico-btn", "aria-label": AREA.mesAbierto ? "Mes anterior" : "Semana anterior", onclick: function () { AREA.semana = isoOf(AREA.mesAbierto ? mondayOf(new Date(addDays(mon, 3).getFullYear(), addDays(mon, 3).getMonth() - 1, 8)) : addDays(mon, -7)); render(); } }, icon("izq")),
     h("button", { type: "button", class: "ws-month", "aria-expanded": AREA.mesAbierto ? "true" : "false", onclick: function () { AREA.mesAbierto = !AREA.mesAbierto; render(); } },
-      h("span", { text: MESES[addDays(mon, 3).getMonth()].replace(/^./, function (c) { return c.toUpperCase(); }) + " " + addDays(mon, 3).getFullYear() }), icon("chev", AREA.mesAbierto ? "flip" : "")),
+      // Solo el mes (el año, si no es el actual); sin flecha
+      h("span", { text: MESES[addDays(mon, 3).getMonth()].replace(/^./, function (c) { return c.toUpperCase(); }) + (addDays(mon, 3).getFullYear() !== new Date().getFullYear() ? " " + addDays(mon, 3).getFullYear() : "") })),
     h("button", { type: "button", class: "ico-btn", "aria-label": AREA.mesAbierto ? "Mes siguiente" : "Semana siguiente", onclick: function () { AREA.semana = isoOf(AREA.mesAbierto ? mondayOf(new Date(addDays(mon, 3).getFullYear(), addDays(mon, 3).getMonth() + 1, 8)) : addDays(mon, 7)); render(); } }, icon("der")),
     h("button", { type: "button", class: "btn ghost small ws-hoy", text: "Hoy", onclick: function () { AREA.semana = isoOf(mondayOf(new Date())); AREA.dia = null; render(); } }));
   add(strip, nav, h("div", { class: "wd-head" }, DIAS.map(function (d, i) { return h("span", { class: i >= 5 ? "we" : null, text: d }); })));
