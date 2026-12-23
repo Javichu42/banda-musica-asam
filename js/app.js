@@ -2675,7 +2675,8 @@ function areaInicio() {
       me ? rsvpControl(e, ans, "card") : null);
   }
   var pend = pendientes();
-  return h("div", { class: "ini" },
+  // En el ordenador, los avisos a la izquierda (como en la Agenda)
+  return h("div", { class: "ag-layout ini-layout" }, h("aside", { class: "ag-side", "aria-label": "Avisos" }, avisosSide()), h("div", { class: "ini" },
     simulando() ? null : pushBanner(),
     pend.length ? h("a", { class: "ag-pend ini-pend", href: "#musicos-agenda" }, icon("duda"), pend.length === 1 ? "Tienes 1 convocatoria sin responder." : "Tienes " + pend.length + " convocatorias sin responder.") : null,
     hero,
@@ -2685,7 +2686,7 @@ function areaInicio() {
       return h("section", { class: "ini-card ini-week" }, h("span", { class: "ini-pill", text: txt }), h("div", { class: "ini-rows" }, g.items.map(fila)));
     }),
     !prox.length ? h("div", { class: "empty" }, h("p", { text: "No hay convocatorias próximas." })) : null,
-    h("div", { class: "ini-more" }, h("a", { class: "btn ghost small", href: "#musicos-agenda", text: "Ver toda la agenda" })));
+    h("div", { class: "ini-more" }, h("a", { class: "btn ghost small", href: "#musicos-agenda", text: "Ver toda la agenda" }))));
 }
 function areaAgenda() {
   var t = todayStr(), all = areaEvents();

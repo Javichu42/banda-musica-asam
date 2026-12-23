@@ -2218,3 +2218,12 @@ button.pin-av { cursor: zoom-in; }
 .ab-note-form.ab-note-solo { display: grid; gap: 8px; width: 100%; }
 .ab-note-form.ab-note-solo input { width: 100%; min-width: 0; }
 .ab-note-acts { display: flex; gap: 8px; }
+/* Inicio y Agenda en el ordenador: a pantalla completa, con los avisos a la izquierda */
+@media (min-width: 1100px) {
+  .area-main .wrap:has(.ag-layout) { max-width: none; padding-left: clamp(20px, 2.5vw, 44px); padding-right: clamp(20px, 2.5vw, 44px); }
+  .ag-layout { grid-template-columns: 320px minmax(0, 1fr); gap: 32px; }
+  .ag-side { top: calc(132px + env(safe-area-inset-top, 0px)); max-height: calc(100vh - 150px); }
+  .ini-layout .ini { max-width: none; margin: 0; }
+  .ini-layout .ini-hero-img { height: 280px; }
+  .ini-layout .ini-pend { justify-self: start; }
+}
