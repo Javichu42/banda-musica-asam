@@ -3414,6 +3414,17 @@ function myAnswerBar(e, ans) {
         h("button", { type: "button", class: "linkish", text: ans.motivo ? "«" + ans.motivo + "» · cambiar nota" : "Añadir nota", onclick: function () { AREA.nota = e.id; render(); } })),
       h("button", { type: "button", class: "btn ghost small", text: "Cambiar", onclick: function () { AREA.cambiarResp = e.id; render(); } }));
   }
+  // Escribiendo la nota: solo el campo y los botones, uno debajo de otro (sin los tres círculos encima)
+  if (ans && AREA.nota === e.id) {
+    var nIn = h("input", { type: "text", id: "nota-" + e.id, maxlength: "300", placeholder: "Ej.: llego un poco tarde", value: ans.motivo || "" });
+    var fNota = h("form", { class: "ab-note-form ab-note-solo", onsubmit: function (ev) { ev.preventDefault(); AREA.nota = null; setRSVP(e.id, ans.estado, nIn.value.trim(), ev.target.querySelector("button[type=submit]")); } },
+      nIn, h("div", { class: "ab-note-acts" }, h("button", { class: "btn primary small", type: "submit", text: "Guardar" }),
+        h("button", { class: "btn ghost small", type: "button", text: "Cancelar", onclick: function () { AREA.nota = null; render(); } })));
+    setTimeout(function () { try { nIn.focus(); } catch (er) {} }, 0);
+    return h("div", { class: "answer-bar answered nota-mode ans-" + ans.estado },
+      h("span", { class: "ab-mark", "aria-hidden": "true" }),
+      h("div", { class: "ab-txt" }, h("b", { class: "ab-estado" }, icon(ans.estado), " " + ESTADO_CORTO[ans.estado]), h("small", { text: "Nota para la dirección" }), fNota));
+  }
   var bar = h("div", { class: "answer-bar ans-" + (ans ? ans.estado : "nada") });
   var editing = AREA.nota === e.id;
   var noteIn = h("input", { type: "text", id: "nota-" + e.id, maxlength: "300", placeholder: "Ej.: llego un poco tarde", value: (ans && ans.motivo) || "" });

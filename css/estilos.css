@@ -2212,3 +2212,9 @@ button.pin-av { cursor: zoom-in; }
 .seg.mas-seg, .seg.adm-seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; max-width: 640px; flex-wrap: nowrap; }
 .seg.mas-seg button, .seg.adm-seg button { min-width: 0; white-space: normal; line-height: 1.15; text-align: center; padding: 10px 6px; font-size: .78rem; letter-spacing: .04em; overflow-wrap: anywhere; }
 @media (max-width: 420px) { .seg.mas-seg button, .seg.adm-seg button { font-size: .74rem; letter-spacing: .02em; padding: 9px 4px; } }
+/* Escribir la nota de la respuesta: campo a lo ancho y botones debajo */
+.answer-bar.nota-mode { grid-template-columns: 6px minmax(0, 1fr) !important; }
+.answer-bar.nota-mode .ab-txt { display: grid; gap: 6px; min-width: 0; }
+.ab-note-form.ab-note-solo { display: grid; gap: 8px; width: 100%; }
+.ab-note-form.ab-note-solo input { width: 100%; min-width: 0; }
+.ab-note-acts { display: flex; gap: 8px; }
