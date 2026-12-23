@@ -2301,3 +2301,6 @@ button.pin-av { cursor: zoom-in; }
 .pase-row.pr-si .pr-mark { background: var(--verde); color: #fff; }
 .pase-row.pr-no { border-color: color-mix(in srgb, var(--danger) 55%, var(--line)); background: color-mix(in srgb, var(--danger) 8%, var(--surface)); }
 .pase-row.pr-no .pr-mark { background: var(--danger); color: #fff; }
+/* Ausente (sin marcar) más discreto que presente */
+.pase-row.pr-no { border-color: var(--line); background: var(--surface); }
+.pase-row.pr-no .pr-mark { background: color-mix(in srgb, var(--danger) 18%, var(--surface-2)); color: var(--danger); }

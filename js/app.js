@@ -3525,10 +3525,10 @@ function eventoPaseLista(e, conv) {
   var a = PRIV.asist[e.id] || {}, pase = PRIV.pase[e.id] || {};
   var st = h("p", { class: "status", role: "status" });
   var presentes = conv.filter(function (m) { return pase[m.user_id] === true; }).length;
-  var ausentes = conv.filter(function (m) { return pase[m.user_id] === false; }).length;
-  var faltan = conv.length - presentes - ausentes;
+  // Quien no está marcado como presente cuenta como ausente
+  var ausentes = conv.length - presentes;
   function error(er) { st.className = "status err"; st.textContent = /row-level|policy|security/i.test((er && er.message) || "") ? "Falta ejecutar supabase/pase-lista-directiva.sql en Supabase." : errMsg(er); }
-  var iban = conv.filter(function (m) { return a[m.user_id] && a[m.user_id].estado === "si" && pase[m.user_id] === undefined; });
+  var iban = conv.filter(function (m) { return a[m.user_id] && a[m.user_id].estado === "si" && pase[m.user_id] !== true; });
   var marcarIban = iban.length ? h("button", { class: "btn ghost small", type: "button", text: "✓ Marcar presentes a los que dijeron «Iré» (" + iban.length + ")", onclick: function (ev) {
     ev.currentTarget.disabled = true;
     iban.reduce(function (p, m) { return p.then(function () { return marcarPase(e.id, m.user_id, true); }); }, Promise.resolve()).then(render, error);
@@ -3538,19 +3538,19 @@ function eventoPaseLista(e, conv) {
       h("a", { class: "back", href: "#musicos-evento~" + e.id + "~miembros" }, icon("atras"), "Miembros"),
       h("h2", { text: "Pasar lista" }),
       h("div", { class: "pase-sum" },
-        h("span", { class: "ps ps-si", text: presentes + " presentes" }), h("span", { class: "ps ps-no", text: ausentes + " ausentes" }), h("span", { class: "ps ps-nada", text: faltan + " sin marcar" })),
-      h("p", { class: "muted small", text: "Toca a cada persona: una vez presente, otra ausente y otra para dejarla sin marcar. Se guarda al momento." }),
+        h("span", { class: "ps ps-si", text: presentes + " presentes" }), h("span", { class: "ps ps-no", text: ausentes + " ausentes" })),
+      h("p", { class: "muted small", text: "Toca a quien ha venido para marcarlo presente; si no lo marcas, cuenta como ausente. Se guarda al momento." }),
       marcarIban, st),
     h("div", { class: "pase-list" }, groupByInstrument(conv).map(function (g) {
       return h("div", { class: "pase-group" }, h("h4", { text: g.name }), g.items.map(function (m) {
         var v = pase[m.user_id], r = a[m.user_id];
-        var cls = v === true ? "si" : v === false ? "no" : "nada";
+        var cls = v === true ? "si" : "no";
         var b = h("button", { type: "button", class: "pase-row pr-" + cls, "aria-pressed": v === true ? "true" : "false" },
           personAvatar(m, "azul", "av-mid"),
           h("span", { class: "pr-txt" }, h("b", { text: m.nombre }), h("small", { text: r ? (ESTADO_CORTO[r.estado] + (r.motivo ? " · «" + r.motivo + "»" : "")) : "No respondió" })),
-          h("span", { class: "pr-mark", text: v === true ? "Presente" : v === false ? "Ausente" : "—" }));
+          h("span", { class: "pr-mark", text: v === true ? "Presente" : "Ausente" }));
         b.addEventListener("click", function () {
-          var nuevo = v === true ? false : v === false ? null : true;
+          var nuevo = v !== true; // un toque: presente; otro toque: ausente
           b.disabled = true;
           marcarPase(e.id, m.user_id, nuevo).then(render, function (er) { b.disabled = false; error(er); });
         });
