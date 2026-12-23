@@ -4395,7 +4395,7 @@ function cuentaForm(c) {
   var mf = musicoFields(pre + "-m", c && c.musico);
   var csel = cargoSelect(pre + "-cargo", c && c.directiva ? c.directiva.cargo_id : "vocal", CUENTAS.cargos);
   var permBox = h("div", { class: "perm-row" });
-  function showPerms() { var cg = CUENTAS.cargos.filter(function (x) { return x.id === csel.value; })[0]; permBox.replaceChildren(h("span", { class: "muted small", text: "Puede: " }), permChips(cg ? cg.permisos : [])); }
+  function showPerms() { var cg = CUENTAS.cargos.filter(function (x) { return x.id === csel.value; })[0]; permBox.replaceChildren.apply(permBox, [h("span", { class: "muted small", text: "Puede: " })].concat(permChips(cg ? cg.permisos : []))); }
   csel.addEventListener("change", showPerms); showPerms();
   var rMus = roleToggle(pre + "-esmus", ["🎷 Músico", "Entra en el Área de músicos, responde a las convocatorias y recibe sus partituras."], nuevo ? true : !!c.musico, mf.el);
   var espe = h("input", { id: pre + "-espe", type: "text", list: pre + "-m-insts", autocomplete: "off", placeholder: "Lenguaje musical, clarinete… (opcional)", value: c && c.profesor ? (c.profesor.especialidad || "") : "" });

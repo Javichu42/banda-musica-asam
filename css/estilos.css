@@ -1909,3 +1909,5 @@ body.in-area > footer { display: none; }
   .area-tabs.edit-tabs a { padding: 14px 11px 12px; font-size: .9rem; gap: 6px; }
   .area-tabs.edit-tabs .ico { width: 20px; height: 20px; }
 }
+.perm.p-sanciones { color: #b02a20; background: color-mix(in srgb, #d63a2f 10%, var(--surface)); }
+
