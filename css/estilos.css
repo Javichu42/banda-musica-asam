@@ -2243,9 +2243,13 @@ button.pin-av { cursor: zoom-in; }
 .ev-card.tipo-actuaciones .ev-link { border-left: 8px solid color-mix(in srgb, var(--tc) 62%, #000); }
 .ev-card.tipo-actuaciones .ev-foot { border-top-color: color-mix(in srgb, var(--tc) 35%, var(--line)); }
 .ev-card.tipo-actuaciones .ev-when { color: color-mix(in srgb, var(--tc) 80%, #fff); }
-.ini-row { box-shadow: inset 3px 0 0 var(--tc); }
-.ini-row.tipo-actuaciones { background: color-mix(in srgb, var(--tc) 16%, transparent); box-shadow: inset 7px 0 0 color-mix(in srgb, var(--tc) 62%, #000); }
-.ini-row.tipo-actuaciones .ini-when { color: color-mix(in srgb, var(--tc) 80%, #fff); }
+/* Inicio: cada evento como una tarjetita, igual que en la Agenda */
+.ini-week { padding: 24px 12px 12px; }
+.ini-week .ini-rows { display: grid; gap: 10px; }
+.ini-week .ini-row, .ini-week .ini-row + .ini-row { border: 1px solid var(--line); border-left: 5px solid var(--tc); border-radius: 16px; background: var(--surface); box-shadow: none; padding: 12px 14px; overflow: hidden; }
+.ini-week .ini-row .ini-when { color: var(--tc); }
+.ini-week .ini-row.tipo-actuaciones { border: 2px solid color-mix(in srgb, var(--tc) 62%, #000); border-left: 8px solid color-mix(in srgb, var(--tc) 62%, #000); background: color-mix(in srgb, var(--tc) 16%, var(--surface)); }
+.ini-week .ini-row.tipo-actuaciones .ini-when { color: color-mix(in srgb, var(--tc) 80%, #fff); }
 .ini-hero.tipo-actuaciones { border: 2px solid color-mix(in srgb, var(--tc) 62%, #000); }
 .ini-hero.tipo-actuaciones .ini-hero-foot { background: color-mix(in srgb, var(--tc) 14%, transparent); border-top-color: color-mix(in srgb, var(--tc) 35%, var(--line)); border-radius: 0 0 20px 20px; }
 @media (prefers-color-scheme: light) {
