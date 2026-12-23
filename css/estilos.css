@@ -2227,3 +2227,5 @@ button.pin-av { cursor: zoom-in; }
   .ini-layout .ini-hero-img { height: 280px; }
   .ini-layout .ini-pend { justify-self: start; }
 }
+@media (max-width: 760px) { .area-tabs.seis a .t-label { font-size: .66rem; letter-spacing: -.01em; overflow: visible; text-overflow: clip; } }
+@media (max-width: 760px) { .area-tabs.seis a { padding-left: 0 !important; padding-right: 0 !important; min-width: 0; } .area-tabs.seis .wrap { padding-left: 4px; padding-right: 4px; } }
