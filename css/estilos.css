@@ -2168,3 +2168,6 @@ button.pin-av { cursor: zoom-in; }
 .ws-month { padding: 3px 8px; font-size: .9rem; }
 .ws-hoy { padding: 4px 12px; font-size: .78rem; min-height: 0; }
 .week-strip .ws-hoy { height: 28px; padding: 0 12px; line-height: 1; display: inline-flex; align-items: center; }
+/* Separación entre los nombres de los días y los números */
+.week-strip .wd-head { margin-bottom: 6px; }
+.week-strip .wd-month { display: grid; gap: 4px; }
