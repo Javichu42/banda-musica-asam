@@ -2097,3 +2097,5 @@ button.pin-av { cursor: zoom-in; }
 @media (max-width: 1000px) { .admin-grid.ev-full { grid-template-columns: 1fr; } .admin-grid.ev-full > .aform { position: static; max-height: none; } }
 .ev-pasados { display: inline-block; margin: 0 0 10px; }
 .ev-edit-form { margin-top: 4px; }
+.ban-prev { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.ban-prev img { width: 180px; aspect-ratio: 16 / 6; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }

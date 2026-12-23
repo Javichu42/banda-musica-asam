@@ -2628,30 +2628,9 @@ function subirBanner(file) {
 }
 function puedeEditarEvento() { return can("musica") || can("web"); }
 function bannerEvento(e) {
-  var img = e.banner || "";
-  var editar = null;
-  if (puedeEditarEvento() && !simulando()) {
-    var fin = h("input", { type: "file", accept: "image/*", class: "sr-only", id: "ban-" + e.id });
-    var lab = h("label", { class: "btn small ghost ban-btn", for: "ban-" + e.id }, icon("subir"), img ? "Cambiar banner" : "Añadir foto de banner");
-    var quitar = img ? h("button", { type: "button", class: "btn small ghost ban-btn", text: "Quitar", onclick: function (ev) { guardar("", ev.currentTarget); } }) : null;
-    function guardar(path, el) {
-      if (el) el.textContent = "Guardando…";
-      var datos = Object.assign({}, e); delete datos.id; datos.banner = path;
-      SB.from("contenido").update({ datos: datos }).eq("coleccion", "eventos").eq("id", e.id).then(check).then(function () {
-        if (img && img.indexOf("eventos/") === 0 && img !== path) SB.storage.from("fotos").remove([img]);
-        try { localStorage.removeItem(CACHE_KEY); } catch (er) {}
-        return loadAll();
-      }).then(render, function (er) { if (el) el.textContent = "No se ha podido"; alert2(el || lab, /row-level|policy|security/i.test((er && er.message) || "") ? "Falta ejecutar supabase/banner-eventos.sql en Supabase." : errMsg(er)); });
-    }
-    fin.addEventListener("change", function () {
-      var f = fin.files && fin.files[0]; if (!f) return;
-      lab.textContent = "Subiendo…";
-      subirBanner(f).then(function (path) { guardar(path, lab); }, function (er) { lab.textContent = "Añadir foto de banner"; alert2(lab, /row-level|policy|security/i.test((er && er.message) || "") ? "Falta ejecutar supabase/banner-eventos.sql en Supabase." : errMsg(er)); });
-    });
-    editar = h("div", { class: "ban-acts" }, fin, lab, quitar);
-  }
-  if (!img && !editar) return null;
-  return h("div", { class: "evd-banner" + (img ? "" : " vacio") }, img ? h("img", { src: blobUrl(img), alt: "", loading: "lazy" }) : null, editar);
+  // Solo se enseña; se cambia en «Editar el evento», como el cartel
+  if (!e.banner) return null;
+  return h("div", { class: "evd-banner" }, h("img", { src: blobUrl(e.banner), alt: "", loading: "lazy" }));
 }
 function areaInicio() {
   var t = todayStr(), me = myMusico();
@@ -3347,12 +3326,28 @@ function recordatorioBox(e) {
     pend.length ? h("p", { class: "muted small rec-quien", text: "Sin responder: " + pend.map(function (m) { return m.nombre; }).slice(0, 12).join(", ") + (pend.length > 12 ? "…" : "") }) : null,
     toggle, st);
 }
+// Campo «Foto de banner» (como el del cartel): vista previa, elegir otra o quitarla
+function bannerWidget(actual, f) {
+  var keep = actual || "", file = null;
+  var prev = h("div", { class: "ban-prev" });
+  var inp = h("input", { type: "file", id: "ef-banner", accept: "image/*" });
+  function pintar() {
+    var src = file ? URL.createObjectURL(file) : (keep ? blobUrl(keep) : "");
+    prev.replaceChildren.apply(prev, src ? [h("img", { src: src, alt: "" }),
+      h("button", { type: "button", class: "btn ghost small", text: "Quitar", onclick: function () { file = null; keep = ""; inp.value = ""; pintar(); } })] : []);
+    prev.hidden = !src;
+  }
+  inp.addEventListener("change", function () { file = inp.files && inp.files[0] || null; pintar(); });
+  pintar();
+  return { el: h("div", { class: "field" }, h("label", { for: "ef-banner", text: f.l }), prev, inp, f.help ? h("small", { text: f.help }) : null),
+    get: function () { return { file: file, keep: keep }; } };
+}
 // Editar un evento sin salir del Área de músicos (mismos campos que en Contenido web › Eventos)
 function eventoEditForm(e) {
   var S = SCHEMAS.eventos, st = statusEl(), widgets = {};
   var form = h("form", { class: "aform ev-edit-form", novalidate: true, style: "position:static" }, h("h3", { text: "Editar el evento" }));
   S.fields.forEach(function (f) {
-    if (f.k === "banner") return; // el banner se cambia arriba, sobre la foto
+    if (f.k === "banner") { widgets.banner = bannerWidget(e.banner, f); add(form, widgets.banner.el); return; }
     if (f.type === "images" && !ASSETS) return; // subir el cartel necesita «Editar la web»
     widgets[f.k] = fieldWidget("eventos", f, e[f.k]);
     add(form, widgets[f.k].el);
@@ -3361,11 +3356,12 @@ function eventoEditForm(e) {
   add(form, h("div", { class: "form-acts" }, save, h("button", { class: "btn ghost", type: "button", text: "Cancelar", onclick: function () { AREA.editEv = null; render(); } })), st);
   form.addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var obj = Object.assign({}, e), missing = [], imgs = [];
+    var obj = Object.assign({}, e), missing = [], imgs = [], banner = null;
     delete obj.id;
     try {
       Object.keys(widgets).forEach(function (k) {
         var f = S.fields.filter(function (x) { return x.k === k; })[0], v = widgets[k].get();
+        if (k === "banner") { banner = v; return; }
         if (f.type === "images") { imgs.push({ f: f, v: v }); return; }
         if (f.req && (v === "" || v == null)) missing.push(f.l);
         obj[k] = v;
@@ -3373,11 +3369,15 @@ function eventoEditForm(e) {
     } catch (er) { setStatus(st, er.message, false); return; }
     if (missing.length) { setStatus(st, "Falta: " + missing.join(", ") + ".", false); return; }
     save.disabled = true; save.textContent = "Guardando…";
-    imgs.reduce(function (p, x) {
+    var anteriorBanner = e.banner || "";
+    (banner && banner.file ? (save.textContent = "Subiendo la foto…", subirBanner(banner.file)) : Promise.resolve(banner ? banner.keep : anteriorBanner)).then(function (path) {
+      obj.banner = path || "";
+    }).then(function () { return imgs.reduce(function (p, x) {
       return p.then(function () { return uploadAll(x.v.files, function () {}).then(function (ids) { var all = x.v.keep.concat(ids); obj[x.f.k] = x.f.single ? (all[0] || "") : all; }); });
-    }, Promise.resolve()).then(function () {
+    }, Promise.resolve()); }).then(function () {
       return SB.from("contenido").update({ datos: obj }).eq("coleccion", "eventos").eq("id", e.id).then(check);
     }).then(function () {
+      if (anteriorBanner && anteriorBanner !== obj.banner && anteriorBanner.indexOf("eventos/") === 0) SB.storage.from("fotos").remove([anteriorBanner]);
       AREA.editEv = null; FLASH = { col: "agenda", msg: "Evento guardado." };
       try { localStorage.removeItem(CACHE_KEY); } catch (er) {}
       return loadAll();
