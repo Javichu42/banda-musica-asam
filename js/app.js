@@ -2646,7 +2646,7 @@ function areaInicio() {
   var hero = null;
   if (actuacion) {
     var e = actuacion, ans = myAnswer(e.id), conf = confirmados(e), img = imagenEvento(e);
-    hero = h("section", { class: "ini-card ini-hero" },
+    hero = h("section", { class: "ini-card ini-hero tipo-actuaciones" + (ans ? " mine-" + ans.estado : "") },
       h("span", { class: "ini-pill", text: "Próxima actuación" }),
       h("a", { class: "ini-hero-link", href: "#musicos-evento~" + e.id },
         img ? h("div", { class: "ini-hero-img" }, h("img", { src: blobUrl(img), alt: "", loading: "lazy" }))
@@ -2669,7 +2669,7 @@ function areaInicio() {
   });
   function fila(e) {
     var ans = myAnswer(e.id), img = imagenEvento(e);
-    return h("div", { class: "ini-row tipo-" + tipoGrupo(e) },
+    return h("div", { class: "ini-row tipo-" + tipoGrupo(e) + (ans ? " mine-" + ans.estado : "") },
       h("a", { class: "ini-row-link", href: "#musicos-evento~" + e.id },
         img ? h("img", { class: "ini-thumb", src: blobUrl(img), alt: "", loading: "lazy" }) : null,
         h("div", { class: "ini-row-txt" },

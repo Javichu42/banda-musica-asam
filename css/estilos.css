@@ -2229,8 +2229,25 @@ button.pin-av { cursor: zoom-in; }
 }
 @media (max-width: 760px) { .area-tabs.seis a .t-label { font-size: .66rem; letter-spacing: -.01em; overflow: visible; text-overflow: clip; } }
 @media (max-width: 760px) { .area-tabs.seis a { padding-left: 0 !important; padding-right: 0 !important; min-width: 0; } .area-tabs.seis .wrap { padding-left: 4px; padding-right: 4px; } }
-/* Conciertos y actuaciones: marco entero en un tono más oscuro de su color, para que se distingan de los ensayos */
-.ev-card.tipo-actuaciones { border: 1.5px solid color-mix(in srgb, var(--tc) 60%, #000); background: color-mix(in srgb, var(--tc) 7%, var(--surface)); }
-.ev-card.tipo-actuaciones .ev-link { border-left-color: color-mix(in srgb, var(--tc) 72%, #000); }
-.ev-card.tipo-actuaciones .ev-foot { border-top-color: color-mix(in srgb, var(--tc) 30%, var(--line)); }
-.ini-row.tipo-actuaciones { background: color-mix(in srgb, #1a9e95 6%, transparent); box-shadow: inset 4px 0 0 color-mix(in srgb, #1a9e95 70%, #000); }
+
+/* ===== Conciertos y actuaciones bien distintos de los ensayos =====
+   El color es el de tu respuesta (verde voy, rojo no voy, amarillo duda) o turquesa si aún no has respondido,
+   pero en los conciertos va en un tono oscuro, con marco grueso y fondo teñido; los ensayos, solo con la raya fina. */
+.ini-row, .ini-hero { --tc: var(--ag-otr); }
+.ini-row.tipo-ensayos { --tc: var(--ag-ens); }
+.ini-row.tipo-actuaciones, .ini-hero.tipo-actuaciones { --tc: var(--ag-act); }
+.ini-row.mine-si, .ini-hero.mine-si { --tc: var(--verde); }
+.ini-row.mine-no, .ini-hero.mine-no { --tc: var(--danger); }
+.ini-row.mine-duda, .ini-hero.mine-duda { --tc: #d4a200; }
+.ev-card.tipo-actuaciones { border: 2px solid color-mix(in srgb, var(--tc) 62%, #000); background: color-mix(in srgb, var(--tc) 16%, var(--surface)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--tc) 25%, transparent); }
+.ev-card.tipo-actuaciones .ev-link { border-left: 8px solid color-mix(in srgb, var(--tc) 62%, #000); }
+.ev-card.tipo-actuaciones .ev-foot { border-top-color: color-mix(in srgb, var(--tc) 35%, var(--line)); }
+.ev-card.tipo-actuaciones .ev-when { color: color-mix(in srgb, var(--tc) 80%, #fff); }
+.ini-row { box-shadow: inset 3px 0 0 var(--tc); }
+.ini-row.tipo-actuaciones { background: color-mix(in srgb, var(--tc) 16%, transparent); box-shadow: inset 7px 0 0 color-mix(in srgb, var(--tc) 62%, #000); }
+.ini-row.tipo-actuaciones .ini-when { color: color-mix(in srgb, var(--tc) 80%, #fff); }
+.ini-hero.tipo-actuaciones { border: 2px solid color-mix(in srgb, var(--tc) 62%, #000); }
+.ini-hero.tipo-actuaciones .ini-hero-foot { background: color-mix(in srgb, var(--tc) 14%, transparent); border-top-color: color-mix(in srgb, var(--tc) 35%, var(--line)); border-radius: 0 0 20px 20px; }
+@media (prefers-color-scheme: light) {
+  .ev-card.tipo-actuaciones .ev-when, .ini-row.tipo-actuaciones .ini-when { color: color-mix(in srgb, var(--tc) 70%, #000); }
+}
