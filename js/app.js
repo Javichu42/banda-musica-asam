@@ -1156,7 +1156,7 @@ var SCHEMAS = {
     { k: "indumentaria", l: "Indumentaria", ph: "Uniforme de gala, ropa negra…", help: "Solo se muestra a los músicos." },
     { k: "notas", l: "Indicaciones para los músicos", type: "textarea", help: "Hora de llegada, atriles, partituras… Solo se muestra en el Área de músicos." }],
     title: function (d) { return d.titulo; }, sub: function (d) { return [d.publico === "no" ? "🔒 Interno" : "", d.tipo, fmtLong(d.fecha), d.hora, d.lugar].filter(Boolean).join(" · "); },
-    sort: function (a, b) { return a.fecha < b.fecha ? 1 : -1; } },
+    sort: function (a, b) { return LIST_FILTER.eventosPasados ? (a.fecha < b.fecha ? 1 : -1) : ((a.fecha + (a.hora || "")) < (b.fecha + (b.hora || "")) ? -1 : 1); } },
   noticias: { label: "Noticias", singular: "noticia", fields: [
     { k: "titulo", l: "Titular", req: true },
     { k: "fecha", l: "Fecha", type: "date" },
@@ -1831,6 +1831,9 @@ function adminCrud(col) {
   if (FLASH && FLASH.col === col) { setStatus(st, FLASH.msg, true); FLASH = null; }
 
   var all = DATA[col].filter(function (x) { return col !== "musicos" || !soloProfesor(x); }).slice();
+  // Eventos: solo los de hoy en adelante (los pasados, si se quieren ver, con el botón)
+  var nPasados = 0;
+  if (col === "eventos") { var hoy = todayStr(); nPasados = all.filter(function (x) { return (x.fecha || "") < hoy; }).length; if (!LIST_FILTER.eventosPasados) all = all.filter(function (x) { return !x.fecha || x.fecha >= hoy; }); }
   // Como en Músicos: quien tiene cuenta aparece en la lista (se gestiona en Personas y accesos) junto a los añadidos a mano
   var deCuentas = [];
   if (col === "directiva") deCuentas = (JUNTA_CARGOS || []).map(function (p) { return { id: "cta-" + p.user_id, user_id: p.user_id, nombre: p.nombre, cargo: p.cargo, orden: p.orden, _cuenta: true }; });
@@ -1878,10 +1881,12 @@ function adminCrud(col) {
           }, function (e) { b.disabled = false; b.textContent = "Borrar"; alertInline(b, errMsg(e)); });
         }))));
   });
-  var list = h("div", null, filterEl, rows.length ? h("div", { class: "alist" }, rows)
-    : h("div", { class: "empty" }, h("p", { text: "Todavía no hay nada aquí. Usa el formulario para añadir el primero." })));
+  var pasadosBtn = col === "eventos" && nPasados ? h("button", { type: "button", class: "linkish ev-pasados", text: LIST_FILTER.eventosPasados ? "Ocultar los eventos pasados" : "Ver también los pasados (" + nPasados + ")", onclick: function () { LIST_FILTER.eventosPasados = !LIST_FILTER.eventosPasados; render(); } }) : null;
+  var list = h("div", null, filterEl, pasadosBtn, rows.length ? h("div", { class: "alist" }, rows)
+    : h("div", { class: "empty" }, h("p", { text: col === "eventos" ? "No hay eventos en curso ni próximos." : "Todavía no hay nada aquí. Usa el formulario para añadir el primero." })));
   var avisoJunta = col === "directiva" && JUNTA_CARGOS && JUNTA_CARGOS.length ? h("p", { class: "sg-priv junta-auto" }, "La página Dirección muestra automáticamente a quien tiene un cargo en ", h("a", { href: "#admin-personas", text: "Personas y accesos" }), " (menos el Administrador general). Aquí puedes añadir miembros sin cuenta.") : null;
-  return avisoJunta ? h("div", null, avisoJunta, h("div", { class: "admin-grid" }, list, form)) : h("div", { class: "admin-grid" }, list, form);
+  var gridCls = "admin-grid" + (col === "eventos" ? " ev-full" : "");
+  return avisoJunta ? h("div", null, avisoJunta, h("div", { class: gridCls }, list, form)) : h("div", { class: gridCls }, list, form);
 }
 var FLASH = null;
 function alertInline(near, msg) { var p = h("p", { class: "status err", text: msg }); near.parentNode.parentNode.appendChild(p); }
@@ -3272,7 +3277,7 @@ function areaEvento(e, tab) {
   var body;
   if (tab === "repertorio") body = eventoRepertorio(e, obras);
   else if (tab === "miembros") body = eventoMiembros(e, conv);
-  else { tab = "detalles"; body = eventoDetalles(e); }
+  else { tab = "detalles"; body = AREA.editEv === e.id && can("musica") ? eventoEditForm(e) : eventoDetalles(e); }
   return h("div", { class: "ev-detail" },
     h("a", { class: "back", href: "#musicos-agenda" }, icon("atras"), "Agenda"),
     bannerEvento(e),
@@ -3342,6 +3347,44 @@ function recordatorioBox(e) {
     pend.length ? h("p", { class: "muted small rec-quien", text: "Sin responder: " + pend.map(function (m) { return m.nombre; }).slice(0, 12).join(", ") + (pend.length > 12 ? "…" : "") }) : null,
     toggle, st);
 }
+// Editar un evento sin salir del Área de músicos (mismos campos que en Contenido web › Eventos)
+function eventoEditForm(e) {
+  var S = SCHEMAS.eventos, st = statusEl(), widgets = {};
+  var form = h("form", { class: "aform ev-edit-form", novalidate: true, style: "position:static" }, h("h3", { text: "Editar el evento" }));
+  S.fields.forEach(function (f) {
+    if (f.k === "banner") return; // el banner se cambia arriba, sobre la foto
+    if (f.type === "images" && !ASSETS) return; // subir el cartel necesita «Editar la web»
+    widgets[f.k] = fieldWidget("eventos", f, e[f.k]);
+    add(form, widgets[f.k].el);
+  });
+  var save = h("button", { class: "btn primary", type: "submit", text: "Guardar cambios" });
+  add(form, h("div", { class: "form-acts" }, save, h("button", { class: "btn ghost", type: "button", text: "Cancelar", onclick: function () { AREA.editEv = null; render(); } })), st);
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var obj = Object.assign({}, e), missing = [], imgs = [];
+    delete obj.id;
+    try {
+      Object.keys(widgets).forEach(function (k) {
+        var f = S.fields.filter(function (x) { return x.k === k; })[0], v = widgets[k].get();
+        if (f.type === "images") { imgs.push({ f: f, v: v }); return; }
+        if (f.req && (v === "" || v == null)) missing.push(f.l);
+        obj[k] = v;
+      });
+    } catch (er) { setStatus(st, er.message, false); return; }
+    if (missing.length) { setStatus(st, "Falta: " + missing.join(", ") + ".", false); return; }
+    save.disabled = true; save.textContent = "Guardando…";
+    imgs.reduce(function (p, x) {
+      return p.then(function () { return uploadAll(x.v.files, function () {}).then(function (ids) { var all = x.v.keep.concat(ids); obj[x.f.k] = x.f.single ? (all[0] || "") : all; }); });
+    }, Promise.resolve()).then(function () {
+      return SB.from("contenido").update({ datos: obj }).eq("coleccion", "eventos").eq("id", e.id).then(check);
+    }).then(function () {
+      AREA.editEv = null; FLASH = { col: "agenda", msg: "Evento guardado." };
+      try { localStorage.removeItem(CACHE_KEY); } catch (er) {}
+      return loadAll();
+    }).then(render, function (er) { save.disabled = false; save.textContent = "Guardar cambios"; setStatus(st, errMsg(er), false); });
+  });
+  return form;
+}
 function eventoAdminBox(e) {
   var serie = e.serie ? DATA.eventos.filter(function (x) { return x.serie === e.serie && x.fecha >= e.fecha; }) : [];
   function borrar(ids, b) {
@@ -3352,7 +3395,8 @@ function eventoAdminBox(e) {
   var b1 = deleteButton(function (b) { borrar([e.id], b); }); b1.textContent = "Borrar este evento";
   var b2 = serie.length > 1 ? deleteButton(function (b) { borrar(serie.map(function (x) { return x.id; }), b); }) : null;
   if (b2) b2.textContent = "Borrar este y los " + (serie.length - 1) + " siguientes de la serie";
-  return h("div", { class: "ev-admin" }, recordatorioBox(e), h("a", { class: "btn ghost small", href: "#admin-eventos", text: "✎ Editar en Administración" }), b1, b2,
+  return h("div", { class: "ev-admin" }, recordatorioBox(e),
+    h("button", { class: "btn ghost small", type: "button", text: "✎ Editar el evento", onclick: function () { AREA.editEv = e.id; render(); var f = document.querySelector(".ev-edit-form"); if (f) f.scrollIntoView({ behavior: "smooth", block: "start" }); } }), b1, b2,
     e.serie ? h("p", { class: "muted small", text: "Este evento forma parte de una serie que se repite." }) : null);
 }
 function myAnswerBar(e, ans) {
