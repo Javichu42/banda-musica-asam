@@ -5024,10 +5024,12 @@ function adminCargos() {
           SB.from("cargos").delete().eq("id", c.id).then(check).then(loadCargos).then(render, function (e) { b.disabled = false; b.textContent = "Borrar"; alert2(b, errMsg(e)); });
         })));
   }));
+  // El título va solo encima de la lista: «Nuevo cargo» sube hasta arriba
   return h("div", { class: "cargos-panel" },
-    h("div", { class: "row-head" }, h("div", null, h("h2", { text: "Cargos de la directiva" }),
-      h("p", { class: "muted", text: "Cada cargo decide qué puede hacer quien lo tiene. Para asignar un cargo a alguien, ve a Personas y accesos → Editar accesos." }))),
-    h("div", { class: "admin-grid" }, list, cargoForm(null)));
+    h("div", { class: "admin-grid" },
+      h("div", null, h("div", { class: "row-head" }, h("div", null, h("h2", { text: "Cargos de la directiva" }),
+        h("p", { class: "muted", text: "Cada cargo decide qué puede hacer quien lo tiene. Para asignar un cargo a alguien, ve a Personas y accesos → Editar accesos." }))), list),
+      cargoForm(null)));
 }
 
 /* ---------- Panel: hojas de alta de socio recibidas ---------- */
