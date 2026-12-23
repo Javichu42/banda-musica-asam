@@ -4275,6 +4275,7 @@ function adminPines() {
   var anio = h("input", { id: "pin-anio", type: "number", min: 1900, max: 2100, placeholder: "1998" });
   var fallecido = h("input", { id: "pin-fall", type: "checkbox" });
   var fotoIn = h("input", { id: "pin-foto", type: "file", accept: "image/*" });
+  var avisarPin = h("input", { id: "pin-avisar", type: "checkbox", checked: true });
   function modoBtn(k, t) { return h("button", { type: "button", class: "seg-op", "aria-pressed": String(modo === k), text: t, onclick: function () { PINES.modo = k; render(); } }); }
   var motivo = h("textarea", { id: "pin-motivo", rows: 3, maxlength: 1000, placeholder: "Por su trayectoria y dedicación a la banda durante…" });
   var btn = h("button", { class: "btn primary", type: "submit", text: "Dar el pin" });
@@ -4282,7 +4283,8 @@ function adminPines() {
     h("div", { class: "seg-sn pin-modo", role: "group", "aria-label": "A quién" }, modoBtn("banda", "Músico de la banda"), modoBtn("archivo", "Ya no está en la banda")),
     modo === "banda" ? [
       h("div", { class: "field" }, h("label", { for: "pin-mus", text: "Músico" }), sel),
-      h("div", { class: "field" }, h("label", { for: "pin-fecha", text: "Fecha de entrega" }), fecha, h("small", { text: "Normalmente, el concierto de Santa Cecilia." }))
+      h("div", { class: "field" }, h("label", { for: "pin-fecha", text: "Fecha de entrega" }), fecha, h("small", { text: "Normalmente, el concierto de Santa Cecilia." })),
+      h("label", { class: "check notif-check", for: "pin-avisar" }, avisarPin, h("span", null, h("b", { text: "🔔 Avisar a los músicos de la Banda" }), h("small", { text: " Se publica un aviso con el nombre y el motivo, y llega al móvil de quien tenga los avisos activados." })))
     ] : [
       h("p", { class: "muted small", text: "Para quien recibió el pin y ya no está en la banda, o falleció y ya no tiene cuenta." }),
       h("div", { class: "field" }, h("label", { for: "pin-nombre", text: "Nombre y apellidos" }), nombre),
@@ -4314,6 +4316,7 @@ function adminPines() {
       return SB.from("pines").insert(fila);
     }).then(function (r) {
       if (r.error) throw r.error;
+      if (modo === "banda" && avisarPin.checked) avisoPin(fila);
       try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
       return Promise.all([cargarPines(), loadAll()]);
     }).then(render, function (e) { btn.disabled = false; btn.textContent = "Dar el pin"; var em = (e && e.message) || ""; setStatus(st, /duplicate|unique/i.test(em) ? "Esa persona ya tiene el pin." : /anio|fallecido|foto|oculto|null value|not-null/i.test(em) ? "Para el archivo falta ejecutar supabase/pines-archivo.sql en Supabase." : errMsg(e), false); });
@@ -4389,6 +4392,17 @@ function adminPines() {
     h("div", { class: "row-head" }, h("h2", { text: "Pin de plata" })),
     h("p", { class: "muted", text: "Distinción que el presidente/a entrega a algunos músicos en el concierto de Santa Cecilia. Quien lo tiene lleva un arpa gris junto a su nombre en la plantilla de la web, y todos (también los del archivo) salen en la página Historia. Con «Ocultar», un pin deja de verse en la web pública." }),
     h("div", { class: "admin-grid" }, h("div", null, h("h3", { text: "En la banda (" + actuales.length + ")" }), lista), form));
+}
+// Aviso a la Banda cuando se entrega un pin a un músico actual (no a los del archivo)
+function avisoPin(fila) {
+  var texto = "La asociación ha entregado el pin de plata de la Banda a " + fila.nombre + " (" + fechaLarga(fila.fecha) + ")." +
+    (fila.motivo ? "\n\nMotivo: " + fila.motivo : "") + "\n\n¡Enhorabuena!";
+  var aid = newId();
+  var datos = { titulo: "Pin de plata para " + fila.nombre, texto: texto, destinatarios: "Banda", autor: displayName(), creado: new Date().toISOString() };
+  return SB.from("interno").upsert({ coleccion: "anuncios", id: aid, datos: datos }).then(check).then(function () {
+    avisosFn({ action: "anuncio", id: aid }).catch(function (e) { console.warn(e.message); });
+    return reloadPrivate();
+  }).catch(function (e) { console.warn("No se pudo publicar el aviso del pin:", e && e.message); });
 }
 // Botón de dos pasos: el primer clic pide confirmación
 function confirmarEnLinea(b) {
