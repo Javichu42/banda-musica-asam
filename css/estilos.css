@@ -2141,3 +2141,23 @@ button.pin-av { cursor: zoom-in; }
 @media (prefers-color-scheme: dark) { .wd.we, .wd-head span.we { background: rgba(0, 0, 0, .28); } .wd.we:hover { background: rgba(0, 0, 0, .4); } }
 /* Mis sanciones: la nota de privacidad separada del recuadro de arriba */
 .rri .sg-priv, .sanc-empty + .sg-priv { margin-top: 18px; }
+/* Agenda: «Anteriores / Próximos» más pequeño y a la derecha del título */
+.agenda > .ag-head { flex-wrap: nowrap; }
+.agenda > .ag-head h1 { flex: 1 1 auto; min-width: 0; margin: 0; }
+.agenda > .ag-head .seg { flex: none; padding: 3px; border-radius: 12px; }
+.agenda > .ag-head .seg button { padding: 7px 11px; font-size: .72rem; letter-spacing: .04em; border-radius: 9px; }
+.agenda > .ag-head .ag-new { margin: 0; flex: none; }
+@media (max-width: 420px) { .agenda > .ag-head { gap: 8px; } .agenda > .ag-head .seg button { padding: 6px 9px; font-size: .68rem; } .agenda > .ag-head .ag-new { font-size: .78rem; padding: 6px 10px; } }
+/* Aviso de versión nueva en el móvil: una sola fila a lo ancho */
+@media (max-width: 600px) {
+  .upd-bar { left: 10px; right: 10px; transform: none; max-width: none; border-radius: 14px; gap: 8px; padding: 6px 6px 6px 12px; font-size: .84rem; flex-wrap: nowrap; }
+  .upd-bar > span { flex: 1 1 auto; min-width: 0; line-height: 1.25; }
+  .upd-bar .btn { flex: none; padding: 7px 12px; font-size: .8rem; }
+  .upd-bar .ico-btn { flex: none; width: 30px; height: 30px; }
+}
+@media (max-width: 560px) {
+  .agenda > .ag-head { flex-wrap: wrap; row-gap: 10px; }
+  .agenda > .ag-head h1 { order: 1; }
+  .agenda > .ag-head .seg { order: 2; }
+  .agenda > .ag-head .ag-new { order: 3; }
+}

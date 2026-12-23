@@ -1241,8 +1241,8 @@ function actualizarApp(btn) {
 }
 function avisoActualizacion() {
   if (document.getElementById("upd-bar")) return;
-  var bar = h("div", { id: "upd-bar", class: "upd-bar", role: "status" }, h("span", { text: "🔄 Hay una versión nueva" }),
-    h("button", { class: "btn small", type: "button", text: "Actualizar ahora", onclick: function (ev) { actualizarApp(ev.currentTarget); } }),
+  var bar = h("div", { id: "upd-bar", class: "upd-bar", role: "status" }, h("span", { text: "🔄 Nueva versión de la web" }),
+    h("button", { class: "btn small", type: "button", text: "Actualizar", onclick: function (ev) { actualizarApp(ev.currentTarget); } }),
     h("button", { class: "ico-btn", type: "button", "aria-label": "Más tarde", text: "×", onclick: function () { bar.remove(); } }));
   document.body.appendChild(bar);
 }
@@ -2747,10 +2747,10 @@ function avisosSide() {
     })) : null,
     h("div", { class: "side-group" }, h("h3", { text: "Anuncios" }),
       anuncios.length ? anuncios.map(function (a) {
-        var nuevo = nov.some(function (n) { return n.a === a && n.nuevo; }), ncom = (PRIV.coments[a.id] || []).length;
+        var nuevo = nov.some(function (n) { return n.a === a && n.nuevo; });
         return h("a", { class: "side-item an" + (nuevo ? " nuevo" : ""), href: "#musicos-avisos" },
           h("span", null, h("b", { text: a.titulo }), a.texto ? h("p", { text: excerpt(a.texto, 110) }) : null,
-            h("small", { text: (a.creado ? fmtLong(String(a.creado).slice(0, 10)) : "") + (ncom ? " · " + ncom + (ncom === 1 ? " comentario" : " comentarios") : "") })));
+            h("small", { text: (a.creado ? fmtLong(String(a.creado).slice(0, 10)) : "") })));
       }) : h("p", { class: "muted small", text: "Todavía no hay anuncios." })),
     IS_ADMIN ? h("a", { class: "btn ghost small", href: "#musicos-avisos", text: "+ Publicar un anuncio" }) : null);
 }
@@ -4201,39 +4201,19 @@ function areaAvisos() {
   return h("div", { class: "admin-grid" }, main, anuncioForm());
 }
 function anuncioCard(a, compact) {
-  var com = PRIV.coments[a.id] || [];
   var card = h("article", { class: "anuncio" },
     h("div", { class: "an-meta" },
       h("span", { class: "pill", text: a.destinatarios && a.destinatarios !== "Todos" ? "Solo " + a.destinatarios : "Para todos" }),
       h("span", { text: (a.creado ? fmtLong(String(a.creado).slice(0, 10)) : "") + (a.autor ? " · " + a.autor : "") })),
     h("h3", { text: a.titulo }),
     a.texto ? h("p", { class: "an-text", text: compact ? excerpt(a.texto, 220) : a.texto }) : null);
-  if (compact) { add(card, h("a", { class: "small-link", href: "#musicos-avisos", text: com.length ? com.length + (com.length === 1 ? " comentario" : " comentarios") + " →" : "Comentar →" })); return card; }
+  // Los avisos ya no llevan comentarios
+  if (compact) { if (a.texto && a.texto.length > 220) add(card, h("a", { class: "small-link", href: "#musicos-avisos", text: "Leer entero →" })); return card; }
   if (IS_ADMIN) add(card, h("div", { class: "acts", style: "margin-top:4px" },
     h("button", { class: "btn ghost small", type: "button", text: "Editar", onclick: function () { AREA.editAnuncio = a.id; render(); window.scrollTo(0, 0); } }),
     deleteButton(function (b) {
       SB.from("interno").delete().eq("coleccion", "anuncios").eq("id", a.id).then(check).then(reloadPrivate, function (e) { b.disabled = false; b.textContent = "Borrar"; alert2(b, errMsg(e)); });
     })));
-  var input = h("input", { type: "text", id: "com-" + a.id, placeholder: "Escribe un comentario…", maxlength: "2000", "aria-label": "Comentario" });
-  var send = h("button", { class: "btn primary small", type: "submit", text: "Enviar" });
-  var f = h("form", { class: "com-form" }, input, send);
-  f.addEventListener("submit", function (ev) {
-    ev.preventDefault();
-    var t = input.value.trim(); if (!t) return;
-    if (simBlock(send)) return;
-    send.disabled = true;
-    SB.from("comentarios").insert({ anuncio_id: a.id, user_id: SESSION.user.id, autor: displayName(), texto: t }).then(check)
-      .then(reloadPrivate, function (e) { send.disabled = false; alert2(send, errMsg(e)); });
-  });
-  add(card, h("div", { class: "coments" }, com.map(function (c) {
-    var mine = SESSION && c.user_id === SESSION.user.id;
-    return h("div", { class: "coment" },
-      h("div", { class: "c-head" }, avatarUsuario(c.user_id, c.autor, "av-mini"), h("b", { text: c.autor }), h("span", { text: fmtLong(String(c.creado).slice(0, 10)) }),
-        (mine || IS_ADMIN) ? h("button", { class: "linkish", type: "button", text: "Borrar", onclick: function () {
-          SB.from("comentarios").delete().eq("id", c.id).then(check).then(reloadPrivate);
-        } }) : null),
-      h("p", { text: c.texto }));
-  }), f));
   return card;
 }
 function anuncioForm() {
