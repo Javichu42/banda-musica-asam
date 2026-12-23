@@ -105,6 +105,9 @@ var MAPA_DEFECTO = "https://maps.app.goo.gl/ekUwwADRScStcLzo6";
 var DATA = JSON.parse(JSON.stringify(DEFAULTS));
 var LIVE = false;          // true cuando la base de datos responde
 var DB = null, ASSETS = null, IS_ADMIN = false, PERMS = [], MI_CARGO = "", MI_CARGO_ID = "";
+var MI_FOTO = "", MI_FOTO_PUB = false, MI_FOTO_OCULTA = false, FOTOS = null, FOTOS_PUB = null;
+var PINES_PUB = {}, PINES_LISTA = [], PINES = { list: null, loading: false, error: "" };
+var ARPA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5c4-1.8 6 2.6 9 2s4-2.6 5.5 1.5"/><path d="M19.5 7 7.5 21" stroke-width="2.6"/><path d="M5 3v18M3.5 21h5.5"/><path d="M8 4.2v14.3M11 5.3v10.3M14 5.6v6.6M17 5.2v3.3" stroke-width="1.1"/></svg>';
 function can(p) { return IS_ADMIN && PERMS.indexOf(p) >= 0; }
 var FOTO_FILTER = "todas";
 var EDITING = {};          // colección -> id en edición
@@ -4109,9 +4112,7 @@ function areaSugerencias() {
    PERFIL
    ===================================================================== */
 /* ---------- Foto de perfil (cada persona sube la suya) ---------- */
-var MI_FOTO = "", MI_FOTO_PUB = false, MI_FOTO_OCULTA = false;
-// FOTOS: fotos de perfil para el área privada (uid → {foto, publica, oculta…}); FOTOS_PUB: las que puede ver cualquiera (uid → foto)
-var FOTOS = null, FOTOS_PUB = null;
+// FOTOS: fotos de perfil para el área privada (uid → {foto, publica, oculta…}); FOTOS_PUB: las que puede ver cualquiera (uid → foto). Declaradas arriba.
 function cargarFotosPrivadas() {
   if (!SB || !SESSION) { FOTOS = null; return Promise.resolve(); }
   return SB.from("fotos_perfil").select("*").then(function (r) {
@@ -4202,7 +4203,7 @@ function fotoPerfilBox(me) {
 }
 // ===== Pin de plata =====
 // Lo entrega el presidente/a (normalmente en el concierto de Santa Cecilia). En la web pública sale un arpa gris junto al nombre.
-var PINES_PUB = {}, PINES_LISTA = [], PINES = { list: null, loading: false, error: "" };
+// (PINES_PUB, PINES_LISTA y PINES se declaran arriba, junto a DB: se usan en el primer render)
 function aplicarPines(rows) {
   PINES_LISTA = Array.isArray(rows) ? rows : [];
   PINES_PUB = {}; PINES_LISTA.forEach(function (p) { if (p.musico_id) PINES_PUB[p.musico_id] = true; });
@@ -4243,7 +4244,7 @@ function pinesPublicosBox() {
 }
 function esPresidencia() { return IS_ADMIN && (MI_CARGO_ID === "presidencia" || MI_CARGO_ID === "admin-general"); }
 function tienePin(m) { return !!(m && m.id && PINES_PUB[m.id]); }
-var ARPA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5c4-1.8 6 2.6 9 2s4-2.6 5.5 1.5"/><path d="M19.5 7 7.5 21" stroke-width="2.6"/><path d="M5 3v18M3.5 21h5.5"/><path d="M8 4.2v14.3M11 5.3v10.3M14 5.6v6.6M17 5.2v3.3" stroke-width="1.1"/></svg>';
+// ARPA_SVG: declarado arriba
 function pinArpa(cls) { return h("span", { class: "pin-arpa" + (cls ? " " + cls : ""), title: "Pin de plata de la Banda", role: "img", "aria-label": "Pin de plata", html: ARPA_SVG }); }
 function cargarPines() {
   if (!SB || !SESSION) return Promise.resolve();
