@@ -2188,3 +2188,8 @@ button.pin-av { cursor: zoom-in; }
 .answer-bar.ans-si.answered .ab-estado { color: var(--verde); }
 .answer-bar.ans-no.answered .ab-estado { color: var(--danger); }
 .answer-bar.ans-duda.answered .ab-estado { color: #c99a00; }
+/* Mapa del evento en modo oscuro (Google no ofrece tema oscuro en el mapa incrustado: se invierten los colores) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .det-map iframe { filter: invert(90%) hue-rotate(180deg) brightness(.95) contrast(.9); }
+}
+:root[data-theme="dark"] .det-map iframe { filter: invert(90%) hue-rotate(180deg) brightness(.95) contrast(.9); }
