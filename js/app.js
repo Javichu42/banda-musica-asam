@@ -2493,7 +2493,7 @@ function areaShell(tab, body, crumbs) {
     h("nav", { class: "crumbs", "aria-label": "Estás en" }, h("a", { class: "crumb-root", href: "#musicos-agenda", text: "Área de músicos" }),
       crumbs.map(function (c) { return [h("span", { class: "sep", "aria-hidden": "true", text: "›" }), c[0] ? h("a", { href: "#musicos-" + c[0], text: c[1] }) : h("span", { class: "here", text: c[1] })]; })),
     h("div", { class: "top-right" }, verBtn,
-      AREA_REAL_ADMIN && !simulando() ? h("a", { class: "adm-btn", href: "#admin", title: "Panel de la directiva" }, icon("ajustes"), h("span", { text: "Directiva" })) : null,
+      AREA_REAL_ADMIN && !simulando() ? h("a", { class: "adm-btn", href: "#admin", title: "Panel de la directiva" }, icon("e-cargos"), h("span", { text: "Directiva" })) : null,
       h("a", { class: "area-user", href: "#musicos-perfil", title: "Tu perfil" },
         h("span", { class: "u-txt" }, h("b", { text: displayName() }), h("small", { text: me ? fichaTxt(me) : "Directiva" })),
         miAvatar(me, "u-av"))));

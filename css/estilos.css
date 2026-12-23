@@ -1366,6 +1366,10 @@ body.in-area .top .wrap { gap: 22px; }
 .ver-como { display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid var(--line); background: var(--surface); color: var(--fg); font: 700 .88rem var(--f-body); padding: 7px 12px; border-radius: 10px; cursor: pointer; flex: none; }
 .ver-como:hover { border-color: #8a63d2; }
 .ver-como.on { background: #2b2140; border-color: #2b2140; color: #fff; }
+/* «Ver como músico» en morado */
+.ver-como:not(.on) { color: #6a3fc0; border-color: color-mix(in srgb, #8a63d2 55%, var(--line)); background: color-mix(in srgb, #8a63d2 10%, var(--surface)); }
+.ver-como:not(.on):hover { background: color-mix(in srgb, #8a63d2 18%, var(--surface)); }
+@media (prefers-color-scheme: dark) { .ver-como:not(.on) { color: #c4a8ff; } }
 @media (max-width: 1000px) { .top-area-in .u-txt { display: none; } }
 @media (max-width: 760px) {
   body.in-area .brand small { display: none; }
