@@ -1299,7 +1299,8 @@ PAGES.admin = function (tab) {
       h("h3", { text: "Cargando datos…" }), h("p", { class: "muted", text: "Si este mensaje no desaparece, recarga la página." }))))];
   }
   if (!tab || tab === "inicio") return paginaDirectiva(tabSub || "inicio");
-  if (tab === "edicion") tab = can("web") ? "directiva" : "tareas";
+  if (tab === "edicion") tab = "tareas";
+  if (tab === "contenido") tab = can("web") ? "directiva" : "tareas";
   if (can("cuentas") && !CUENTAS.loaded && !CUENTAS.loading) loadCuentas().then(function () { if (location.hash.indexOf("#admin-personas") === 0) render(); });
   var webTabs = TABS.filter(function (t) { return !TABS_JUNTA.some(function (j) { return j[0] === t[0]; }); });
   var juntaTabs = TABS_JUNTA.filter(function (t) { return !t[2] || can(t[2]); });
@@ -1326,24 +1327,44 @@ PAGES.admin = function (tab) {
     f.scrollIntoView({ behavior: "smooth", block: "start" }); f.classList.add("flash-art");
     var i = f.querySelector("input, select, textarea"); if (i) try { i.focus({ preventScroll: true }); } catch (e) {}
   }, 80);
-  var permsTxt = PERMISOS_DEF.filter(function (p) { return can(p[0]); }).map(function (p) { return p[1].toLowerCase(); });
-  return [head, h("section", { class: "block" }, h("div", { class: "wrap" },
-    h("div", { class: "row-head" }, h("p", { class: "muted" }, "Sesión iniciada como " + ((SESSION.user && SESSION.user.email) || ""),
-      MI_CARGO ? h("span", { class: "mi-cargo", text: " · " + MI_CARGO + (permsTxt.length ? " (" + permsTxt.join(", ") + ")" : " (directiva)") }) : null), logout),
-    h("div", { class: "edit-bar" }, h("a", { class: "btn ghost small", href: "#admin" }, "← Inicio de la directiva"), h("span", { class: "edit-tag", text: "✏️ Edición" }),
-      h("a", { class: "btn ghost small", href: "#musicos-agenda", style: "margin-left:auto" }, "🎼 Área de músicos")),
-    h("div", { class: "admin-navs" },
-      can("web") ? h("div", { class: "admin-nav-group" }, h("span", { class: "ang-label", text: "Contenido de la web" }),
-        h("nav", { class: "admin-tabs", "aria-label": "Contenido de la web" }, webTabs.map(function (t) {
-          return h("a", { href: "#admin-" + t[0], class: "tab-" + t[0], "aria-current": t[0] === tab ? "page" : null, text: t[1] });
-        }))) : null,
-      h("div", { class: "admin-nav-group jcuentas" + (can("web") ? "" : " solo") }, h("span", { class: "ang-label", text: "Directiva" }),
-        h("nav", { class: "admin-tabs", "aria-label": "Directiva" }, juntaTabs.map(function (t) {
-          return h("a", { href: "#admin-" + t[0], class: "tab-" + t[0], "aria-current": t[0] === tab ? "page" : null, text: t[1] });
-        }), h("a", { href: "#musicos-agenda", class: "tab-area", text: "🎼 Ir al Área de músicos" })))),
-    body))];
+  var esWeb = !esJunta;
+  var actualJ = esWeb ? "contenido" : tab;
+  var nombreTab = ((esWeb ? webTabs : juntaTabs).filter(function (t) { return t[0] === tab; })[0] || [0, ""])[1].replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, "");
+  topDirectiva(esWeb ? [["#admin-contenido", "Contenido de la web"], [null, nombreTab]] : [[null, nombreTab]]);
+  var ICO_EDIT = { tareas: "d-tareas", reuniones: "d-reuniones", solicitudes: "d-altas", sanciones: "e-sanciones", personas: "e-personas", cargos: "e-cargos" };
+  var barra = [["inicio", "Inicio", "#admin", "d-inicio"]].concat(juntaTabs.map(function (t) { return [t[0], t[1].replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, ""), "#admin-" + t[0], ICO_EDIT[t[0]] || "d-tareas"]; }));
+  if (can("web")) barra.push(["contenido", "Contenido web", "#admin-contenido", "e-web"]);
+  var subWeb = esWeb && can("web") ? h("nav", { class: "web-sub", "aria-label": "Contenido de la web" }, webTabs.map(function (t) {
+    return h("a", { href: "#admin-" + t[0], "aria-current": t[0] === tab ? "page" : null, text: t[1] });
+  })) : null;
+  // En el móvil la barra se desliza: que se vea la pestaña en la que estás
+  setTimeout(function () {
+    var c = document.querySelector(".edit-tabs .wrap"), act = c && c.querySelector('[aria-current="page"]');
+    if (c && act && c.scrollWidth > c.clientWidth) { var rc = c.getBoundingClientRect(), ra = act.getBoundingClientRect(); c.scrollLeft += (ra.left - rc.left) - (rc.width - ra.width) / 2; }
+  }, 0);
+  return [headSize(pageHead("Directiva", esWeb ? "Contenido de la web" : "Edición", null, "negra"), "head-compact"),
+    h("section", { class: "area-app edit-app" },
+      h("nav", { class: "area-tabs edit-tabs", "aria-label": "Secciones de edición" }, h("div", { class: "wrap" }, barra.map(function (t) {
+        return h("a", { href: t[2], "aria-current": t[0] === actualJ ? "page" : null }, icon(t[3]), h("span", { class: "t-label", text: t[1] }));
+      }))),
+      h("div", { class: "area-main" }, h("div", { class: "wrap" }, subWeb, body)))];
 };
 
+var TOP_SET = false;
+// Barra de arriba de la directiva, como la del Área de músicos: dónde estás, botón al área y tu perfil
+function topDirectiva(crumbs) {
+  var me = myMusico();
+  var top = h("div", { class: "top-area-in" },
+    h("nav", { class: "crumbs", "aria-label": "Estás en" }, h("a", { class: "crumb-root", href: "#admin", text: "Directiva" }),
+      crumbs.map(function (c) { return [h("span", { class: "sep", "aria-hidden": "true", text: "›" }), c[0] ? h("a", { href: c[0], text: c[1] }) : h("span", { class: "here", text: c[1] })]; })),
+    h("div", { class: "top-right" },
+      h("a", { class: "adm-btn area-btn", href: "#musicos-agenda", title: "Área de músicos" }, icon("repertorio"), h("span", { text: "Área de músicos" })),
+      h("a", { class: "area-user", href: "#musicos-perfil", title: "Tu perfil" },
+        h("span", { class: "u-txt" }, h("b", { text: displayName() }), h("small", { text: MI_CARGO || "Directiva" })),
+        miAvatar(me, "u-av"))));
+  var slot = document.getElementById("top-area"); if (slot) slot.replaceChildren(top);
+  TOP_SET = true;
+}
 /* ---------- Panel de la directiva con menú propio (como el de los músicos) ---------- */
 var DIR_TABS = [["inicio", "Inicio"], ["tareas", "Tareas"], ["reuniones", "Reuniones"], ["avisos", "Avisos"], ["sugerencias", "Sugerencias"], ["altas", "Altas de socio", "Altas"]];
 function dirBadge(k) {
@@ -1366,6 +1387,7 @@ function paginaDirectiva(sec) {
     : necesitaPriv && !PRIV.loaded ? h("div", { class: "empty" }, h("p", { text: "Cargando…" }))
     : sec === "avisos" ? areaAvisos() : sec === "sugerencias" ? areaSugerencias() : adminInicio();
   var titulo = sec === "inicio" ? "Panel de la directiva" : (DIR_TABS.filter(function (t) { return t[0] === sec; })[0] || [0, ""])[1];
+  topDirectiva(sec === "inicio" ? [] : [[null, titulo]]);
   return [headSize(pageHead("Directiva", titulo, null, "negra"), "head-compact"),
     h("section", { class: "area-app dir-app" },
       h("nav", { class: "area-tabs", "aria-label": "Secciones de la directiva" }, h("div", { class: "wrap" }, DIR_TABS.map(function (t) {
@@ -1392,7 +1414,7 @@ function adminInicio() {
   var izq = h("div", { class: "dash" },
     h("div", { class: "dash-hello" },
       h("div", null, h("h2", { text: "Hola, " + nombre }), h("p", { class: "muted", text: (MI_CARGO ? MI_CARGO + " · " : "") + "Usa el menú para el día a día, o entra en Edición para todo lo demás." })),
-      h("button", { class: "btn ghost small", type: "button", text: "Cerrar sesión", onclick: function () { cerrarSesion(); } })),
+      null),
     h("div", { class: "dash-main" },
       h("a", { class: "dash-big edit", href: "#admin-edicion" }, h("span", { class: "dash-big-ico", "aria-hidden": "true", text: "✏️" }),
         h("span", null, h("b", { text: "Edición" }), h("small", { text: can("web") ? "Todos los datos: textos de la web, eventos, noticias, fotos, cuentas, cargos…" : "Todas las secciones de la directiva a las que tienes acceso" }))),
@@ -2024,12 +2046,13 @@ function render() {
   var scroll = window.scrollY;
   app.replaceChildren();
   var page = h("div", { class: "page" });
+  TOP_SET = false;
   add(page, PAGES[r.page](r.sub));
   app.appendChild(page);
-  document.body.classList.toggle("in-area", r.page === "musicos");
+  document.body.classList.toggle("in-area", r.page === "musicos" || (r.page === "admin" && TOP_SET));
   document.body.classList.toggle("in-dir", (r.page === "admin" && (!r.sub || r.sub.indexOf("inicio") === 0)) || r.page === "elegir");
   if (r.page !== "musicos" && AREA) AREA.verComo = null;
-  var slot = document.getElementById("top-area"); if (slot && (r.page !== "musicos" || !SESSION)) slot.replaceChildren();
+  var slot = document.getElementById("top-area"); if (slot && !TOP_SET) slot.replaceChildren();
   var navPage = (r.page === "admin" || r.page === "musicos") ? "privado" : r.page;
   Array.prototype.forEach.call(navEl.querySelectorAll("a"), function (a) { a.setAttribute("aria-current", a.getAttribute("data-p") === navPage ? "page" : "false"); });
   renderFooter();
@@ -2238,6 +2261,10 @@ function getEvento(id) { return DATA.eventos.filter(function (e) { return e.id =
 
 /* ---------- Iconos ---------- */
 var ICONS = {
+  "e-sanciones": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M8 20h8M5 7.5h14"/><path d="M5 7.5 2.5 13a2.6 2.6 0 0 0 5 0zM19 7.5 16.5 13a2.6 2.6 0 0 0 5 0z"/></svg>',
+  "e-personas": '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.9-3.8 3.7-6 7-6s6.1 2.2 7 6"/><path d="M17.5 5.2a3 3 0 0 1 0 5.6M20 13.6c1 .8 1.6 2 2 3.4"/></svg>',
+  "e-cargos": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9 12 4l8.5 5"/><path d="M5 9.5v8M9.5 9.5v8M14.5 9.5v8M19 9.5v8M3.5 20h17"/></svg>',
+  "e-web": '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2.2"/><path d="M3 9h18M6.5 6.8h.01M9 6.8h.01"/><path d="M8 13l-2 2 2 2M16 13l2 2-2 2M13 12.5l-2 5"/></svg>',
   administrar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 11v5M9.5 13.5h5"/></svg>',
   mas: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>',
   "d-inicio": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7"/><path d="M6.5 10v9.5h11V10"/><path d="M10 19.5v-5h4v5"/></svg>',
@@ -2390,7 +2417,7 @@ function areaShell(tab, body, crumbs) {
       h("a", { class: "area-user", href: "#musicos-perfil", title: "Tu perfil" },
         h("span", { class: "u-txt" }, h("b", { text: displayName() }), h("small", { text: me ? fichaTxt(me) : "Directiva" })),
         miAvatar(me, "u-av"))));
-  var slot = document.getElementById("top-area"); if (slot) slot.replaceChildren(top);
+  var slot = document.getElementById("top-area"); if (slot) slot.replaceChildren(top); TOP_SET = true;
   return h("section", { class: "area-app" + (simulando() ? " simulating" : "") },
     h("nav", { class: "area-tabs", "aria-label": "Secciones del área de músicos" }, h("div", { class: "wrap" }, areaTabs().map(function (t) {
       var badge = t[0] === "avisos" ? nov : t[0] === "agenda" ? pend : t[0] === "administrar" ? nov + (can("musica") ? PRIV.peticiones.length : 0) : t[0] === "mas" ? masBadge() : 0;

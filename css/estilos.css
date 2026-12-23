@@ -1889,3 +1889,23 @@ body.in-dir > footer, body.in-dir #footer { display: none; }
 /* Sin la franja del pie en el Área de músicos */
 body.in-area > footer { display: none; }
 @media (max-width: 760px) { .area-tabs a.perm-tab[aria-current="page"] { border-top-color: #e07018; } }
+/* Edición de la directiva con el estilo del Área de músicos */
+.adm-btn.area-btn { color: var(--verde); border-color: color-mix(in srgb, var(--verde) 40%, var(--line)); background: color-mix(in srgb, var(--verde) 8%, var(--surface)); }
+.web-sub { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; }
+.web-sub a { padding: 7px 13px; border-radius: 999px; text-decoration: none; color: var(--muted); font-weight: 700; font-size: .88rem; border: 1px solid transparent; }
+.web-sub a:hover { color: var(--fg); background: var(--surface-2); }
+.web-sub a[aria-current="page"] { color: #fff; background: var(--azul); }
+@media (max-width: 760px) {
+  .area-tabs.edit-tabs { position: sticky !important; top: calc(58px + env(safe-area-inset-top, 0px)) !important; bottom: auto; border-top: 0; border-bottom: 1px solid var(--line); box-shadow: none; padding-bottom: 0; }
+  .area-tabs.edit-tabs .wrap { justify-content: flex-start; overflow-x: auto; gap: 2px; }
+  .area-tabs.edit-tabs a { flex: none; min-width: 74px; padding-left: 6px; padding-right: 6px; border-top: 0; border-bottom: 3px solid transparent; }
+  .area-tabs.edit-tabs a[aria-current="page"] { border-bottom-color: var(--verde); }
+  .edit-app .area-main { padding-bottom: 40px; }
+  .web-sub { gap: 4px; padding: 8px; }
+  .web-sub a { padding: 6px 10px; font-size: .84rem; }
+}
+@media (min-width: 761px) {
+  .area-tabs.edit-tabs .wrap { gap: 0; max-width: none; justify-content: center; }
+  .area-tabs.edit-tabs a { padding: 14px 11px 12px; font-size: .9rem; gap: 6px; }
+  .area-tabs.edit-tabs .ico { width: 20px; height: 20px; }
+}
