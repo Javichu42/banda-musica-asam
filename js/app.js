@@ -4208,10 +4208,26 @@ function aplicarPines(rows) {
   PINES_PUB = {}; PINES_LISTA.forEach(function (p) { if (p.musico_id) PINES_PUB[p.musico_id] = true; });
 }
 function anioPin(p) { return p.anio || (p.fecha ? Number(String(p.fecha).slice(0, 4)) : null); }
+function guardarPin(id, cambios) {
+  return SB.from("pines").update(cambios).eq("id", id).then(function (r) {
+    if (r.error) throw r.error;
+    try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
+    return Promise.all([cargarPines(), loadAll()]);
+  });
+}
+function subirFotoPin(file) {
+  return prepararFoto(file).then(function (blob) {
+    var f = new File([blob], "pin.jpg", { type: "image/jpeg" });
+    return ASSETS_ADAPTER.upload(f);
+  }).then(function (r) { return r.id; });
+}
 function enArchivo(p) { return !p.musico_id || !DATA.musicos.some(function (m) { return m.id === p.musico_id; }); }
 // Historia › Pines de plata: todos los que lo tienen, también los que ya no están (sin el motivo, que es privado)
 function pinesPublicosBox() {
-  var list = PINES_LISTA.filter(function (p) { return p.nombre; });
+  var list = PINES_LISTA.map(function (p) {
+    var m = p.musico_id ? DATA.musicos.filter(function (x) { return x.id === p.musico_id; })[0] : null;
+    return { nombre: p.nombre || (m && m.nombre) || "", anio: anioPin(p), fallecido: p.fallecido, foto: m ? fotoPublica(m) : (p.foto || ""), actual: !!m };
+  }).filter(function (p) { return p.nombre; });
   if (!list.length) return null;
   list = list.slice().sort(function (a, b) { return (anioPin(b) || 0) - (anioPin(a) || 0) || String(a.nombre).localeCompare(String(b.nombre), "es"); });
   return h("section", { class: "block alt pines-pub" }, h("div", { class: "wrap" },
@@ -4219,8 +4235,10 @@ function pinesPublicosBox() {
       h("p", { class: "muted", text: "Distinción que la asociación entrega en el concierto de Santa Cecilia a músicos por su dedicación a la banda." })),
       esPresidencia() ? h("a", { class: "admin-hint", href: "#admin-pines", text: "✎ Gestionar pines" }) : null),
     h("ul", { class: "pines-grid" }, list.map(function (p) {
-      return h("li", null, h("b", null, p.nombre, p.fallecido ? h("span", { class: "pin-dep", title: "Fallecido/a", text: " †" }) : null),
-        h("span", { class: "muted", text: anioPin(p) ? String(anioPin(p)) : "" }));
+      var av = p.foto ? h("button", { type: "button", class: "pin-av", "aria-label": "Ver foto de " + p.nombre, onclick: function () { openLightbox({ asset: p.foto, titulo: p.nombre }); } }, h("img", { src: blobUrl(p.foto), alt: "", loading: "lazy" }))
+        : h("span", { class: "pin-av", "aria-hidden": "true", text: initials(p.nombre) });
+      return h("li", null, av, h("div", { class: "pin-txt" }, h("b", null, p.nombre, p.fallecido ? h("span", { class: "pin-dep", title: "Fallecido/a", text: " †" }) : null),
+        h("small", { class: "muted", text: [p.anio ? String(p.anio) : "", p.actual ? "En la banda" : ""].filter(Boolean).join(" · ") })));
     }))));
 }
 function esPresidencia() { return IS_ADMIN && (MI_CARGO_ID === "presidencia" || MI_CARGO_ID === "admin-general"); }
@@ -4255,6 +4273,7 @@ function adminPines() {
   var nombre = h("input", { id: "pin-nombre", type: "text", maxlength: 120, placeholder: "Nombre y apellidos" });
   var anio = h("input", { id: "pin-anio", type: "number", min: 1900, max: 2100, placeholder: "1998" });
   var fallecido = h("input", { id: "pin-fall", type: "checkbox" });
+  var fotoIn = h("input", { id: "pin-foto", type: "file", accept: "image/*" });
   function modoBtn(k, t) { return h("button", { type: "button", class: "seg-op", "aria-pressed": String(modo === k), text: t, onclick: function () { PINES.modo = k; render(); } }); }
   var motivo = h("textarea", { id: "pin-motivo", rows: 3, maxlength: 1000, placeholder: "Por su trayectoria y dedicación a la banda durante…" });
   var btn = h("button", { class: "btn primary", type: "submit", text: "Dar el pin" });
@@ -4268,7 +4287,8 @@ function adminPines() {
       h("div", { class: "field" }, h("label", { for: "pin-nombre", text: "Nombre y apellidos" }), nombre),
       h("div", { class: "field" }, h("label", { for: "pin-fecha", text: "Fecha de entrega" }), fecha, h("small", { text: "Si no sabes el día, deja la fecha vacía y pon solo el año." })),
       h("div", { class: "field" }, h("label", { for: "pin-anio", text: "Año" }), anio),
-      h("label", { class: "check" }, fallecido, " Falleció (sale con una † junto a su nombre)")
+      h("label", { class: "check" }, fallecido, " Falleció (sale con una † junto a su nombre)"),
+      h("div", { class: "field" }, h("label", { for: "pin-foto", text: "Fotografía (opcional)" }), fotoIn, h("small", { text: "Sale en la lista de pines de la página Historia. Mejor una en la que se le vea bien la cara." }))
     ],
     h("div", { class: "field" }, h("label", { for: "pin-motivo", text: "Por qué se le da" }), motivo, h("small", { text: "Un texto breve. Solo se ve dentro del área privada; en la web pública solo sale el arpa junto a su nombre." })),
     h("div", { class: "form-acts" }, btn), st);
@@ -4287,11 +4307,15 @@ function adminPines() {
       fila = { musico_id: null, nombre: nombre.value.trim(), fecha: fecha.value || null, anio: an || null, fallecido: fallecido.checked, motivo: motivo.value.trim(), otorgado_por: null };
     }
     btn.disabled = true; btn.textContent = "Guardando…";
-    SB.from("pines").insert(fila).then(function (r) {
+    var archivoFoto = modo !== "banda" && fotoIn.files && fotoIn.files[0];
+    (archivoFoto ? (btn.textContent = "Subiendo foto…", subirFotoPin(archivoFoto)) : Promise.resolve(null)).then(function (fid) {
+      if (fid) fila.foto = fid;
+      return SB.from("pines").insert(fila);
+    }).then(function (r) {
       if (r.error) throw r.error;
       try { localStorage.removeItem(CACHE_KEY); } catch (e) {}
       return Promise.all([cargarPines(), loadAll()]);
-    }).then(render, function (e) { btn.disabled = false; btn.textContent = "Dar el pin"; var em = (e && e.message) || ""; setStatus(st, /duplicate|unique/i.test(em) ? "Esa persona ya tiene el pin." : /anio|fallecido|null value|not-null/i.test(em) ? "Para el archivo falta ejecutar supabase/pines-archivo.sql en Supabase." : errMsg(e), false); });
+    }).then(render, function (e) { btn.disabled = false; btn.textContent = "Dar el pin"; var em = (e && e.message) || ""; setStatus(st, /duplicate|unique/i.test(em) ? "Esa persona ya tiene el pin." : /anio|fallecido|foto|oculto|null value|not-null/i.test(em) ? "Para el archivo falta ejecutar supabase/pines-archivo.sql en Supabase." : errMsg(e), false); });
   });
   function fila(p) {
     var quitar = h("button", { class: "btn ghost small danger", type: "button", text: "Quitar" });
@@ -4303,11 +4327,32 @@ function adminPines() {
         return Promise.all([cargarPines(), loadAll()]);
       }).then(render, function (e) { quitar.disabled = false; quitar.textContent = "Quitar"; alertInline(quitar, errMsg(e)); });
     });
-    return h("div", { class: "aitem pin-item" }, pinArpa("pin-big"),
-      h("div", { class: "t", style: "flex:1" }, h("b", null, p.nombre || "(sin nombre)", p.fallecido ? " †" : ""),
+    var ocultar = h("button", { class: "btn ghost small", type: "button", text: p.oculto ? "Mostrar en la web" : "Ocultar" });
+    ocultar.addEventListener("click", function () {
+      ocultar.disabled = true; ocultar.textContent = "Guardando…";
+      guardarPin(p.id, { oculto: !p.oculto }).then(render, function (e) { ocultar.disabled = false; ocultar.textContent = p.oculto ? "Mostrar en la web" : "Ocultar"; alertInline(ocultar, /oculto/i.test((e && e.message) || "") ? "Falta ejecutar supabase/pines-archivo.sql." : errMsg(e)); });
+    });
+    var fotoBtn = null;
+    if (enArchivo(p)) {
+      var fin = h("input", { type: "file", accept: "image/*", class: "sr-only", id: "pinf-" + p.id });
+      var lab = h("label", { class: "btn ghost small", for: "pinf-" + p.id, text: p.foto ? "Cambiar foto" : "Poner foto" });
+      fin.addEventListener("change", function () {
+        var f = fin.files && fin.files[0]; if (!f) return;
+        lab.textContent = "Subiendo…";
+        var anterior = p.foto;
+        subirFotoPin(f).then(function (fid) { return guardarPin(p.id, { foto: fid }); }).then(function () {
+          if (anterior && isStored(anterior)) ASSETS_ADAPTER.delete(anterior).catch(function () {});
+          render();
+        }, function (e) { lab.textContent = "Poner foto"; alertInline(lab, errMsg(e)); });
+      });
+      fotoBtn = [fin, lab];
+    }
+    var ico = enArchivo(p) && p.foto ? h("img", { class: "pin-thumb", src: blobUrl(p.foto), alt: "" }) : pinArpa("pin-big");
+    return h("div", { class: "aitem pin-item" + (p.oculto ? " is-oculto" : "") }, ico,
+      h("div", { class: "t", style: "flex:1" }, h("b", null, p.nombre || "(sin nombre)", p.fallecido ? " †" : "", p.oculto ? h("span", { class: "pin-oc", text: "Oculto en la web" }) : null),
         h("span", { text: (p.fecha ? fechaLarga(p.fecha) : (p.anio ? "Año " + p.anio : "")) + (p.otorgado_por ? " · lo dio " + p.otorgado_por : "") }),
         p.motivo ? h("p", { class: "pin-motivo", text: p.motivo }) : null),
-      h("div", { class: "acts" }, quitar));
+      h("div", { class: "acts" }, fotoBtn, ocultar, quitar));
   }
   var actuales = PINES.list.filter(function (p) { return !enArchivo(p); }), archivo = PINES.list.filter(enArchivo);
   var lista = h("div", null,
@@ -4317,7 +4362,7 @@ function adminPines() {
     archivo.length ? h("div", { class: "alist" }, archivo.map(fila)) : h("div", { class: "empty" }, h("p", { text: "El archivo está vacío." })));
   return h("div", null,
     h("div", { class: "row-head" }, h("h2", { text: "Pin de plata" })),
-    h("p", { class: "muted", text: "Distinción que el presidente/a entrega a algunos músicos en el concierto de Santa Cecilia. Quien lo tiene lleva un arpa gris junto a su nombre en la plantilla de la web, y todos (también los del archivo) salen en la página Historia." }),
+    h("p", { class: "muted", text: "Distinción que el presidente/a entrega a algunos músicos en el concierto de Santa Cecilia. Quien lo tiene lleva un arpa gris junto a su nombre en la plantilla de la web, y todos (también los del archivo) salen en la página Historia. Con «Ocultar», un pin deja de verse en la web pública." }),
     h("div", { class: "admin-grid" }, h("div", null, h("h3", { text: "En la banda (" + actuales.length + ")" }), lista), form));
 }
 // Botón de dos pasos: el primer clic pide confirmación
@@ -4328,9 +4373,11 @@ function confirmarEnLinea(b) {
   return false;
 }
 function miPinBox(me) {
-  if (!me || !tienePin(me)) return null;
+  if (!me) return null;
+  // Se ve en su perfil aunque el pin esté oculto en la web pública
+  if (PINES.list === null && !PINES.loading) cargarPines().then(function () { if (location.hash.indexOf("#musicos-perfil") === 0 && PINES.list && PINES.list.length) render(); });
   var p = (PINES.list || []).filter(function (x) { return x.musico_id === me.id; })[0];
-  if (PINES.list === null && !PINES.loading) cargarPines().then(function () { if (location.hash.indexOf("#musicos-perfil") === 0) render(); });
+  if (!p && !tienePin(me)) return null;
   return h("div", { class: "pf-pin" }, pinArpa("pin-big"),
     h("div", null, h("strong", { text: "Tienes el pin de plata de la Banda" }),
       p ? h("small", { class: "muted", text: "Entregado el " + fechaLarga(p.fecha) + (p.motivo ? ". " + p.motivo : "") }) : null));
