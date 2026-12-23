@@ -4954,11 +4954,14 @@ function adminPersonas() {
         })), search),
       items.length ? h("div", { class: "personas" }, items.map(cuentaRow)) : h("div", { class: "empty" }, h("p", { text: "No hay cuentas con ese filtro." })));
   }
+  // Título, avisos y lista a la izquierda; el formulario sube hasta arriba a la derecha
   return h("div", { class: "personas-panel" },
-    h("div", { class: "row-head" }, h("div", null, h("h2", { text: "Personas y accesos" }),
-      h("p", { class: "muted", text: "Todas las cuentas en un solo sitio. Una persona puede ser músico, estar en la directiva o las dos cosas; lo que puede hacer en la directiva depende de su cargo (los cargos se cambian en la pestaña Cargos)." }))),
-    flash, pushSetupCard(),
-    h("div", { class: "admin-grid" }, list, CUENTAS.loaded && !CUENTAS.error ? cuentaForm(null) : h("div")));
+    h("div", { class: "admin-grid" },
+      h("div", null,
+      h("div", { class: "row-head" }, h("div", null, h("h2", { text: "Personas y accesos" }),
+        h("p", { class: "muted", text: "Todas las cuentas en un solo sitio. Una persona puede ser músico, estar en la directiva o las dos cosas; lo que puede hacer en la directiva depende de su cargo (los cargos se cambian en la pestaña Cargos)." }))),
+      flash, pushSetupCard(), list),
+      CUENTAS.loaded && !CUENTAS.error ? cuentaForm(null) : h("div")));
 }
 
 /* ---------- Panel: cargos de la directiva ---------- */
