@@ -1451,8 +1451,7 @@ function paginaDirectiva(sec) {
           n ? h("span", { class: "badge-n", "aria-label": n + " pendientes", text: n > 99 ? "99+" : String(n) }) : null);
       }))),
       h("div", { class: "area-main" }, h("div", { class: "wrap" },
-        sec !== "inicio" ? h("div", { class: "dir-top" }, h("a", { class: "back", href: "#admin" }, icon("atras"), "Inicio"),
-          h("div", { class: "dir-top-r" }, h("a", { class: "btn ghost small", href: "#admin-edicion", text: "✏️ Edición" }), h("a", { class: "btn ghost small", href: "#musicos-agenda", text: "🎼 Área de músicos" }))) : null,
+        sec !== "inicio" ? h("div", { class: "dir-top" }, h("a", { class: "back", href: "#admin" }, icon("atras"), "Inicio")) : null,
         body)))];
 }
 /* ---------- Inicio de la directiva: lo básico a mano ---------- */
