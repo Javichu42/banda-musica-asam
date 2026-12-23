@@ -2261,3 +2261,17 @@ button.pin-av { cursor: zoom-in; }
 .ev-card.tipo-actuaciones { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 26%, var(--surface)) 0%, color-mix(in srgb, var(--tc) 8%, var(--surface)) 45%, var(--surface) 80%); }
 .ini-week .ini-row.tipo-actuaciones { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 26%, var(--surface)) 0%, color-mix(in srgb, var(--tc) 8%, var(--surface)) 45%, var(--surface) 80%); }
 .ini-hero.tipo-actuaciones .ini-hero-foot { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 22%, transparent) 0%, transparent 70%); }
+/* ===== Versión final del estilo de los eventos =====
+   Ensayos: solo la franja de color a la izquierda.
+   Conciertos y demás eventos: la franja y un degradado suave y corto desde la izquierda. Marco normal. */
+.ev-card.tipo-actuaciones, .ev-card.tipo-otros { border: 1px solid var(--line); box-shadow: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 16%, var(--surface)) 0%, var(--surface) 38%); }
+.ev-card.tipo-actuaciones .ev-link, .ev-card.tipo-otros .ev-link { border-left: 5px solid var(--tc); }
+.ev-card.tipo-actuaciones .ev-foot, .ev-card.tipo-otros .ev-foot { border-top-color: var(--line); }
+.ev-card.tipo-actuaciones .ev-when { color: var(--tc); }
+.ini-week .ini-row.tipo-actuaciones, .ini-week .ini-row.tipo-otros { border: 1px solid var(--line); border-left: 5px solid var(--tc);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 16%, var(--surface)) 0%, var(--surface) 38%); }
+.ini-week .ini-row.tipo-actuaciones .ini-when { color: var(--tc); }
+.ini-hero.tipo-actuaciones { border: 1px solid var(--line); }
+.ini-hero.tipo-actuaciones .ini-hero-foot { background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 14%, transparent) 0%, transparent 38%); border-top-color: var(--line); }
+@media (prefers-color-scheme: light) { .ev-card.tipo-actuaciones .ev-when, .ini-row.tipo-actuaciones .ini-when { color: color-mix(in srgb, var(--tc) 80%, #000); } }
