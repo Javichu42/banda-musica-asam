@@ -2198,6 +2198,9 @@ function render() {
   app.appendChild(page);
   document.body.classList.toggle("in-area", r.page === "musicos" || (r.page === "admin" && TOP_SET));
   syncThemeColor();
+  // Dentro del área, el logo de arriba lleva al Inicio del área (y en la directiva, a su inicio), no a la web pública
+  var brand = document.querySelector(".top .brand");
+  if (brand) brand.setAttribute("href", r.page === "musicos" ? "#musicos-inicio" : (r.page === "admin" && TOP_SET ? "#admin" : "#inicio"));
   document.body.classList.toggle("in-dir", (r.page === "admin" && (!r.sub || r.sub.indexOf("inicio") === 0)) || r.page === "elegir");
   if (r.page !== "musicos" && AREA) AREA.verComo = null;
   var slot = document.getElementById("top-area"); if (slot && !TOP_SET) slot.replaceChildren();
