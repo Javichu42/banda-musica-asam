@@ -104,7 +104,10 @@ var COLLECTIONS = ["directiva", "directores", "eventos", "noticias", "enlaces", 
 var MAPA_DEFECTO = "https://maps.app.goo.gl/ekUwwADRScStcLzo6";
 var DATA = JSON.parse(JSON.stringify(DEFAULTS));
 var LIVE = false;          // true cuando la base de datos responde
-var DB = null, ASSETS = null, IS_ADMIN = false, PERMS = [], MI_CARGO = "", MI_CARGO_ID = "";
+var DB = null, ASSETS = null, IS_ADMIN = false, PERMS = [], MI_CARGO = "", MI_CARGO_ID = "", MI_ENCARGO = false;
+// Encargo: tiene un cargo con permisos pero no es de la directiva (no ve tareas, reuniones, altas ni sugerencias)
+function esDirectiva() { return IS_ADMIN && !MI_ENCARGO; }
+function puedeGaleria() { return can("web") || can("prensa"); }
 var MI_FOTO = "", MI_FOTO_PUB = false, MI_FOTO_OCULTA = false, FOTOS = null, FOTOS_PUB = null;
 var PINES_PUB = {}, PINES_LISTA = [], PINES = { list: null, loading: false, error: "" };
 var ARPA_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5c4-1.8 6 2.6 9 2s4-2.6 5.5 1.5"/><path d="M19.5 7 7.5 21" stroke-width="2.6"/><path d="M5 3v18M3.5 21h5.5"/><path d="M8 4.2v14.3M11 5.3v10.3M14 5.6v6.6M17 5.2v3.3" stroke-width="1.1"/></svg>';
@@ -1348,17 +1351,29 @@ PAGES.admin = function (tab) {
     return [head, h("section", { class: "block" }, h("div", { class: "wrap" }, h("div", { class: "notice" },
       h("h3", { text: "Cargando datos…" }), h("p", { class: "muted", text: "Si este mensaje no desaparece, recarga la página." }))))];
   }
+  // Un encargo no tiene el Panel de la directiva: va directo a lo que puede editar
+  var tabEncargo = can("web") ? "directiva" : can("prensa") ? "noticias" : can("cuentas") ? "personas" : can("sanciones") ? "sanciones" : null;
+  if (MI_ENCARGO && (!tab || tab === "inicio" || tab === "tareas" || tab === "reuniones" || tab === "solicitudes" || tab === "edicion")) {
+    if (!tabEncargo) return [head, h("section", { class: "block" }, h("div", { class: "wrap" }, h("div", { class: "notice" }, h("h3", { text: "Tu encargo no tiene nada que editar aquí" }),
+      h("p", { class: "muted", text: (MI_CARGO ? "Tu encargo es «" + MI_CARGO + "». " : "") + "Lo que haces está en el Área de músicos." }), h("div", { class: "form-acts" }, h("a", { class: "btn", href: "#musicos", text: "Ir al Área de músicos" })))))];
+    tab = tabEncargo;
+  }
   if (!tab || tab === "inicio") return paginaDirectiva(tabSub || "inicio");
   // Tareas y reuniones solo están en el Panel de la directiva
   if (tab === "tareas" || tab === "reuniones") return paginaDirectiva(tab);
-  if (tab === "edicion") tab = can("web") ? "directiva" : "solicitudes";
-  if (tab === "contenido") tab = can("web") ? "directiva" : "tareas";
+  if (tab === "edicion") tab = can("web") ? "directiva" : can("prensa") ? "noticias" : "solicitudes";
+  if (tab === "contenido") tab = can("web") ? "directiva" : can("prensa") ? "noticias" : "tareas";
   if (tab === "personal") tab = "directiva";
   if (can("cuentas") && !CUENTAS.loaded && !CUENTAS.loading) loadCuentas().then(function () { if (location.hash.indexOf("#admin-personas") === 0) render(); });
   var webTabs = TABS.filter(function (t) { return !TABS_JUNTA.some(function (j) { return j[0] === t[0]; }); });
-  var juntaTabs = TABS_JUNTA.filter(function (t) { return !t[2] || (t[2] === "presidencia" ? esPresidencia() : can(t[2])); });
+  // Con solo «Galería y noticias» se ven esas dos secciones
+  if (!can("web")) webTabs = webTabs.filter(function (t) { return can("prensa") && (t[0] === "fotos" || t[0] === "noticias"); });
+  var juntaTabs = TABS_JUNTA.filter(function (t) {
+    if (MI_ENCARGO && (!t[2] || t[2] === "presidencia")) return false; // tareas, reuniones, altas y pin: solo la directiva
+    return !t[2] || (t[2] === "presidencia" ? esPresidencia() : can(t[2]));
+  });
   var esJunta = TABS_JUNTA.some(function (j) { return j[0] === tab; });
-  var permitido = esJunta ? juntaTabs.some(function (j) { return j[0] === tab; }) : can("web");
+  var permitido = esJunta ? juntaTabs.some(function (j) { return j[0] === tab; }) : (can("web") || (can("prensa") && (tab === "fotos" || tab === "noticias")));
   var body;
   if (!permitido) body = h("div", { class: "notice" }, h("h3", { text: "Tu cargo no tiene acceso a esta sección" }),
     h("p", { class: "muted", text: (MI_CARGO ? "Tu cargo es «" + MI_CARGO + "». " : "") + ("Para esta sección hace falta el permiso «" + permNombre(esJunta ? (TABS_JUNTA.filter(function (j) { return j[0] === tab; })[0] || [])[2] : "web") + "».") + " Si lo necesitas, pídeselo a quien gestiona las cuentas." }),
@@ -1388,8 +1403,8 @@ PAGES.admin = function (tab) {
   var enPersonal = esWeb && PERSONAL_TABS.indexOf(tab) >= 0;
   topDirectiva(esWeb ? [["#admin-contenido", "Contenido de la web"]].concat(enPersonal ? [["#admin-personal", "Personal"]] : [], [[null, nombreTab]]) : [[null, nombreTab]]);
   var ICO_EDIT = { tareas: "d-tareas", reuniones: "d-reuniones", solicitudes: "d-altas", sanciones: "e-sanciones", pines: "e-pin", personas: "e-personas", cargos: "e-cargos" };
-  var barra = [["inicio", "Inicio", "#admin", "d-inicio"]].concat(juntaTabs.filter(function (t) { return t[0] !== "tareas" && t[0] !== "reuniones"; }).map(function (t) { return [t[0], t[1].replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, ""), "#admin-" + t[0], ICO_EDIT[t[0]] || "d-tareas"]; }));
-  if (can("web")) barra.push(["contenido", "Contenido web", "#admin-contenido", "e-web"]);
+  var barra = (MI_ENCARGO ? [] : [["inicio", "Inicio", "#admin", "d-inicio"]]).concat(juntaTabs.filter(function (t) { return t[0] !== "tareas" && t[0] !== "reuniones"; }).map(function (t) { return [t[0], t[1].replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ]+/, ""), "#admin-" + t[0], ICO_EDIT[t[0]] || "d-tareas"]; }));
+  if (puedeGaleria()) barra.push(["contenido", can("web") ? "Contenido web" : "Galería y noticias", "#admin-contenido", "e-web"]);
   // «Personal» agrupa Directiva, Directores, Profesorado y Músicos
   var chips = [], puesto = false;
   webTabs.forEach(function (t) {
@@ -1399,7 +1414,7 @@ PAGES.admin = function (tab) {
     }
     chips.push(h("a", { href: "#admin-" + t[0], "aria-current": t[0] === tab ? "page" : null, text: t[1] }));
   });
-  var subWeb = esWeb && can("web") ? [h("nav", { class: "web-sub", "aria-label": "Contenido de la web" }, chips),
+  var subWeb = esWeb && puedeGaleria() ? [h("nav", { class: "web-sub", "aria-label": "Contenido de la web" }, chips),
     enPersonal ? h("nav", { class: "web-sub web-sub2", "aria-label": "Personal" }, PERSONAL_TABS.map(function (k) {
       var t = webTabs.filter(function (x) { return x[0] === k; })[0];
       return t ? h("a", { href: "#admin-" + k, "aria-current": k === tab ? "page" : null, text: t[1] }) : null;
@@ -2492,6 +2507,8 @@ PAGES.musicos = function (sub) {
   AREA_REAL_ADMIN = wasAdmin;
   if (!wasAdmin) AREA.verComo = null;
   if (wasAdmin && AREA.verComo) IS_ADMIN = false;
+  // Un encargo sin «Área de músicos» ve el área como un músico más
+  if (wasAdmin && MI_ENCARGO && PERMS.indexOf("musica") < 0) IS_ADMIN = false;
   try { return musicosPage(sub); } finally { IS_ADMIN = wasAdmin; }
 };
 function musicosPage(sub) {
@@ -4743,7 +4760,8 @@ function randomPass() {
 var PERMISOS_DEF = [["web", "Editar la web", "Textos, noticias, eventos, fotos y demás contenido público."],
   ["musica", "Área de músicos", "Partituras, agenda y eventos, avisos y pase de lista."],
   ["cuentas", "Cuentas y permisos", "Crear cuentas, dar accesos y cambiar los cargos."],
-  ["sanciones", "Reglamento y sanciones", "Poner y revisar sanciones y editar el Reglamento de Régimen Interno."]];
+  ["sanciones", "Reglamento y sanciones", "Poner y revisar sanciones y editar el Reglamento de Régimen Interno."],
+  ["prensa", "Galería y noticias", "Subir fotos a la galería y publicar noticias."]];
 function permNombre(p) { var d = PERMISOS_DEF.filter(function (x) { return x[0] === p; })[0]; return d ? d[1] : (p === "presidencia" ? "ser presidente/a" : p); }
 var CUENTAS = { loaded: false, loading: false, list: [], cargos: [], me: null, error: "", edit: null, filtro: "todos", buscar: "" };
 function loadCuentas() {
@@ -4780,7 +4798,10 @@ function musicoFields(pre, m) {
   return { el: box, value: function () { return { formacion: form_.value, instrumento: inst.value.trim() || (puesto.value === "Director" ? "Dirección" : ""), voz: voz.value.trim(), cargo: puesto.value }; } };
 }
 function cargoSelect(id, value, cargos) {
-  return h("select", { id: id }, cargos.map(function (c) { return h("option", { value: c.id, text: c.nombre + (c.permisos && c.permisos.length ? "" : " (sin permisos de edición)"), selected: (value || "vocal") === c.id || null }); }));
+  function op(c) { return h("option", { value: c.id, text: c.nombre + (c.permisos && c.permisos.length ? "" : " (sin permisos de edición)"), selected: (value || "vocal") === c.id || null }); }
+  var dir = cargos.filter(function (c) { return !c.encargo; }), enc = cargos.filter(function (c) { return c.encargo; });
+  if (!enc.length) return h("select", { id: id }, dir.map(op));
+  return h("select", { id: id }, h("optgroup", { label: "Directiva" }, dir.map(op)), h("optgroup", { label: "Encargos (no son de la directiva)" }, enc.map(op)));
 }
 function roleToggle(id, label, checked, body, onchange) {
   var cb = h("input", { type: "checkbox", id: id, checked: checked || null });
@@ -4829,8 +4850,8 @@ function cuentaForm(c) {
   var espe = h("input", { id: pre + "-espe", type: "text", list: pre + "-m-insts", autocomplete: "off", placeholder: "Lenguaje musical, clarinete… (opcional)", value: c && c.profesor ? (c.profesor.especialidad || "") : "" });
   var rProf = roleToggle(pre + "-esprof", ["🎓 Profesor/a", "Entra en el Área de músicos (agenda, avisos, sugerencias, reglamento y perfil) y recibe las convocatorias del profesorado. Si además toca, marca también Músico."], nuevo ? false : !!c.profesor,
     h("div", { class: "role-fields" }, h("div", { class: "field" }, h("label", { for: pre + "-espe", text: "Qué enseña" }), espe)));
-  var rDir = roleToggle(pre + "-esdir", ["🏛️ Directiva", "Tareas, reuniones y sugerencias, y lo que permita su cargo."], nuevo ? false : !!c.directiva,
-    h("div", { class: "role-fields" }, h("div", { class: "field" }, h("label", { for: pre + "-cargo", text: "Cargo en la directiva" }), csel), permBox));
+  var rDir = roleToggle(pre + "-esdir", ["🏛️ Directiva o encargo", "Un cargo de la directiva (tareas, reuniones, sugerencias y lo que permita) o un encargo concreto (solo los permisos de ese encargo)."], nuevo ? false : !!c.directiva,
+    h("div", { class: "role-fields" }, h("div", { class: "field" }, h("label", { for: pre + "-cargo", text: "Cargo o encargo" }), csel), permBox));
   var enviarCb = nuevo ? h("input", { type: "checkbox", id: "pn-enviar", checked: true }) : null;
   var btn = h("button", { class: "btn primary", type: "submit", text: nuevo ? "Crear cuenta" : "Guardar cambios" });
   var form = h("form", { class: "aform cuenta-form", novalidate: true }, h("h3", { text: nuevo ? "Nueva cuenta" : "Editar a " + (c.nombre || c.email) }),
@@ -4865,6 +4886,7 @@ function cuentaForm(c) {
   });
   return form;
 }
+function cargoEsEncargo(c) { var cg = c.directiva ? CUENTAS.cargos.filter(function (x) { return x.id === c.directiva.cargo_id; })[0] : null; return !!(cg && cg.encargo); }
 function cuentaRow(c) {
   var isMe = c.user_id === CUENTAS.me;
   var m = c.musico, d = c.directiva, cg = d ? CUENTAS.cargos.filter(function (x) { return x.id === d.cargo_id; })[0] : null;
@@ -4879,7 +4901,7 @@ function cuentaRow(c) {
           m && m.formacion && m.formacion !== "Profesorado" ? h("span", { class: "role r-mus", text: m.formacion }) : null,
           m && (/director/i.test(m.cargo || "") || m.instrumento === "Dirección") ? h("span", { class: "role r-dirm", text: "Director musical" }) : null,
           c.profesor ? h("span", { class: "role r-prof", text: "Profesor/a" }) : null,
-          d ? h("span", { class: "role r-dir", text: cg ? cg.nombre : d.cargo_id }) : null,
+          d ? h("span", { class: "role " + (cg && cg.encargo ? "r-enc" : "r-dir"), title: cg && cg.encargo ? "Encargo (no es de la directiva)" : null, text: cg ? cg.nombre : d.cargo_id }) : null,
           // Permisos extra del cargo: solo un «+» (al pasar el ratón dice cuáles)
           d && cg && (cg.permisos || []).length ? h("span", { class: "perm p-mas", title: "Permisos: " + cg.permisos.map(permNombre).join(", "), "aria-label": "Tiene permisos: " + cg.permisos.map(permNombre).join(", "), text: "+" }) : null),
         h("small", { class: "muted", text: c.ultimo_acceso ? "Último acceso: " + fmtLong(String(c.ultimo_acceso).slice(0, 10)) : "Todavía no ha entrado" }))),
@@ -4944,10 +4966,11 @@ function adminPersonas() {
     var items = CUENTAS.list.filter(function (c) {
       if (CUENTAS.filtro === "musicos" && !c.musico) return false;
       if (CUENTAS.filtro === "directiva" && !c.directiva) return false;
+      if (CUENTAS.filtro === "directiva" && cargoEsEncargo(c)) return false;
       if (CUENTAS.filtro === "profesores" && !c.profesor) return false;
       return !q || norm([c.nombre, c.usuario, c.email, c.musico && c.musico.instrumento].join(" ")).indexOf(q) >= 0;
     }).sort(function (a, b) { return (b.directiva ? 1 : 0) - (a.directiva ? 1 : 0) || String(a.nombre).localeCompare(String(b.nombre)); });
-    var nM = CUENTAS.list.filter(function (c) { return c.musico; }).length, nD = CUENTAS.list.filter(function (c) { return c.directiva; }).length, nP = CUENTAS.list.filter(function (c) { return c.profesor; }).length;
+    var nM = CUENTAS.list.filter(function (c) { return c.musico; }).length, nD = CUENTAS.list.filter(function (c) { return c.directiva && !cargoEsEncargo(c); }).length, nP = CUENTAS.list.filter(function (c) { return c.profesor; }).length;
     var search = h("input", { type: "search", id: "pp-buscar", placeholder: "Buscar por nombre, usuario o instrumento", value: CUENTAS.buscar || "", "aria-label": "Buscar cuentas" });
     search.addEventListener("input", function () { CUENTAS.buscar = search.value; var pos = search.selectionStart; render(); var s = document.getElementById("pp-buscar"); if (s) { s.focus(); try { s.setSelectionRange(pos, pos); } catch (e) {} } });
     list = h("div", null,
@@ -4985,18 +5008,24 @@ function cargoForm(c) {
     var cb = h("input", { type: "checkbox", id: pre + "-p-" + p[0], checked: c && c.permisos.indexOf(p[0]) >= 0 || null, disabled: c && c.sistema || null });
     return { k: p[0], cb: cb, el: h("label", { class: "perm-check", for: pre + "-p-" + p[0] }, cb, h("span", null, h("b", { text: p[1] }), h("small", { text: p[2] }))) };
   });
+  var hayEncargo = CARGOS.list.some(function (x) { return "encargo" in x; });
+  var encCb = h("input", { type: "checkbox", id: pre + "-enc", checked: c && c.encargo || null, disabled: c && c.sistema || null });
+  var encEl = hayEncargo ? h("label", { class: "perm-check enc-check", for: pre + "-enc" }, encCb, h("span", null, h("b", { text: "📌 Es un encargo, no un cargo de la directiva" }),
+    h("small", { text: "Para alguien que se encarga de algo concreto: tiene los permisos de arriba, pero no ve tareas, reuniones, altas ni sugerencias, y no sale en la Junta Directiva de la web." }))) : null;
   var btn = h("button", { class: "btn primary small", type: "submit", text: c ? "Guardar" : "Añadir cargo" });
   var f = h("form", { class: c ? "cargo-edit" : "aform", novalidate: true }, c ? null : h("h3", { text: "Nuevo cargo" }),
     h("div", { class: "field" }, h("label", { for: pre + "-n", text: "Nombre *" }), nombre),
     h("div", { class: "field" }, h("label", { for: pre + "-d", text: "Descripción" }), desc),
     h("span", { class: "flabel", text: "Permisos" }), h("div", { class: "perm-checks" }, checks.map(function (x) { return x.el; })),
     h("small", { class: "muted", text: "Sin ninguna casilla, el cargo solo ve lo de la directiva (tareas, reuniones y sugerencias), como un Vocal." }),
+    encEl,
     h("div", { class: "form-acts" }, btn, c ? h("button", { class: "btn ghost small", type: "button", text: "Cancelar", onclick: function () { CARGOS.edit = null; render(); } }) : null), st);
   f.addEventListener("submit", function (ev) {
     ev.preventDefault();
     if (!nombre.value.trim()) { setStatus(st, "Escribe el nombre del cargo.", false); return; }
     var datos = { nombre: nombre.value.trim(), descripcion: desc.value.trim() || null };
     if (!(c && c.sistema)) datos.permisos = checks.filter(function (x) { return x.cb.checked; }).map(function (x) { return x.k; });
+    if (hayEncargo && !(c && c.sistema)) datos.encargo = encCb.checked;
     btn.disabled = true;
     var q;
     if (c) q = SB.from("cargos").update(datos).eq("id", c.id);
@@ -5015,10 +5044,10 @@ function adminCargos() {
   if (!CARGOS.loaded) return h("div", { class: "empty" }, h("p", { text: "Cargando cargos…" }));
   if (CARGOS.error) return h("div", { class: "notice" }, h("h3", { text: "No se han podido cargar los cargos" }), h("p", { class: "muted", text: CARGOS.error + " Si es la primera vez, ejecuta supabase/directiva.sql en Supabase." }));
   var list = h("div", { class: "cargos" }, CARGOS.list.map(function (c) {
-    var gente = DIRECTIVA.list.filter(function (a) { return a.cargo_id === c.id; });
+    var gente = (DIRECTIVA.todos || DIRECTIVA.list).filter(function (a) { return a.cargo_id === c.id; });
     if (CARGOS.edit === c.id) return h("article", { class: "cargo editing" }, cargoForm(c));
     return h("article", { class: "cargo" + (c.sistema ? " sistema" : "") },
-      h("div", { class: "cg-top" }, h("h3", { text: c.nombre }), c.sistema ? h("span", { class: "pill-soft", text: "Fijo" }) : null),
+      h("div", { class: "cg-top" }, h("h3", { text: c.nombre }), c.sistema ? h("span", { class: "pill-soft", text: "Fijo" }) : null, c.encargo ? h("span", { class: "pill-soft pill-enc", text: "Encargo" }) : null),
       c.descripcion ? h("p", { class: "muted small", text: c.descripcion }) : null,
       h("div", { class: "perm-row" }, permChips(c.permisos)),
       gente.length ? h("div", { class: "cg-people" }, gente.map(function (a) { return h("span", { class: "cg-p" }, avatarUsuario(a.user_id, a.nombre || a.email, "av-mini"), h("span", { text: a.nombre || a.email })); }))
@@ -5597,8 +5626,12 @@ function loadDirectiva() {
     if (r.error) return SB.from("administradores").select("user_id,email,nombre,cargo_id");
     return r;
   }).then(function (r) {
-    DIRECTIVA.list = r.error ? [] : (r.data || []); DIRECTIVA.loaded = true; DIRECTIVA.loading = false;
-  }, function () { DIRECTIVA.loaded = true; DIRECTIVA.loading = false; });
+    DIRECTIVA.list = r.error ? [] : (r.data || []); DIRECTIVA.todos = DIRECTIVA.list.slice();
+    // Los encargos no son de la directiva (no se les convoca a reuniones, etc.)
+    return SB.from("cargos").select("id,encargo").then(function (rc) {
+      if (!rc.error && rc.data) { var enc = rc.data.filter(function (x) { return x.encargo; }).map(function (x) { return x.id; }); DIRECTIVA.list = DIRECTIVA.list.filter(function (a) { return enc.indexOf(a.cargo_id) < 0; }); }
+    }, function () {});
+  }).then(function () { DIRECTIVA.loaded = true; DIRECTIVA.loading = false; }, function () { DIRECTIVA.loaded = true; DIRECTIVA.loading = false; });
 }
 
 /* ---------- Panel: reuniones de la directiva ---------- */
@@ -5855,9 +5888,9 @@ var ASSETS_ADAPTER = {
 function updateNav() {}
 function refreshAdmin() {
   if (!SESSION) { IS_ADMIN = false; PERMS = []; MI_CARGO = ""; ASSETS = null; updateNav(); return Promise.resolve(); }
-  function done() { ASSETS = can("web") ? ASSETS_ADAPTER : null; updateNav(); }
+  function done() { ASSETS = puedeGaleria() ? ASSETS_ADAPTER : null; updateNav(); }
   return SB.rpc("mis_permisos").then(function (r) {
-    if (!r.error && r.data) { IS_ADMIN = r.data.admin === true; PERMS = IS_ADMIN ? (r.data.permisos || []) : []; MI_CARGO = r.data.cargo || ""; MI_CARGO_ID = r.data.cargo_id || ""; MI_FOTO = r.data.foto || ""; MI_FOTO_PUB = r.data.foto_publica === true; MI_FOTO_OCULTA = r.data.foto_oculta === true; return done(); }
+    if (!r.error && r.data) { IS_ADMIN = r.data.admin === true; PERMS = IS_ADMIN ? (r.data.permisos || []) : []; MI_CARGO = r.data.cargo || ""; MI_CARGO_ID = r.data.cargo_id || ""; MI_ENCARGO = r.data.encargo === true; MI_FOTO = r.data.foto || ""; MI_FOTO_PUB = r.data.foto_publica === true; MI_FOTO_OCULTA = r.data.foto_oculta === true; return done(); }
     // Base de datos sin cargos todavía (falta supabase/directiva.sql): todo administrador puede todo
     return SB.rpc("es_admin").then(function (r2) { IS_ADMIN = !r2.error && r2.data === true; PERMS = IS_ADMIN ? ["web", "musica", "cuentas"] : []; MI_CARGO = ""; done(); });
   }).catch(function () { IS_ADMIN = false; PERMS = []; ASSETS = null; updateNav(); });

@@ -2024,3 +2024,14 @@ button.pin-av { cursor: zoom-in; }
 .perm.p-mas::before { width: 10px; height: 2px; }
 .perm.p-mas::after { width: 2px; height: 10px; }
 @media (prefers-color-scheme: dark) { .perm.p-mas::before, .perm.p-mas::after { background: #ff8a80; } }
+/* Personas en dos columnas (o más si cabe): sin huecos vacíos al lado de cada una */
+.personas { grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); align-items: start; }
+.persona.editing { grid-column: 1 / -1; }
+/* Encargos */
+.role.r-enc { background: color-mix(in srgb, #0f9aa8 12%, var(--surface)); border-color: color-mix(in srgb, #0f9aa8 45%, var(--line)); color: #0b7480; }
+@media (prefers-color-scheme: dark) { .role.r-enc { color: #6fd6e0; } }
+.pill-soft.pill-enc { background: color-mix(in srgb, #0f9aa8 14%, var(--surface)); color: #0b7480; }
+@media (prefers-color-scheme: dark) { .pill-soft.pill-enc { color: #6fd6e0; } }
+.enc-check { margin-top: 4px; }
+.perm.p-prensa { color: #0b7480; background: color-mix(in srgb, #0f9aa8 12%, var(--surface)); }
+@media (prefers-color-scheme: dark) { .perm.p-prensa { color: #6fd6e0; } }
