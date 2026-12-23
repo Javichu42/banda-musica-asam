@@ -1004,14 +1004,18 @@ PAGES.escuela = function () {
     headSize(pageHead("Escuela de música", E.titulo || "Escuela de música", E.intro || null, null, staffLettering("Anímate a tocar con nosotros", { glyphs: MUSIC_CAPS, colors: { 0: "c-naranja", 2: "c-azul", 4: "c-verde" }, punct: "c-naranja" }), null, "img/fondos/escuela.jpg"), "head-photo"),
     h("section", { class: "block escuela-first" }, h("div", { class: "wrap" },
       can("web") ? h("div", { class: "row-head" }, h("span"), adminLink("escuela", "Editar la escuela")) : null,
-      sedes.length ? h("div", { class: "sedes-wide" }, sedesCard(sedes)) : null,
-      h("div", { class: "row-head" }, h("div", null, h("h2", { text: "Clases semanales" })),
-        E.edad ? h("span", { class: "age-badge", text: E.edad }) : null),
+      // Desplegables para que no ocupen tanto
+      sedes.length ? h("details", { class: "esc-fold" },
+        h("summary", null, h("span", { class: "esc-fold-t", text: "¿Dónde se dan las clases?" }), h("span", { class: "esc-fold-n", text: sedes.length + (sedes.length === 1 ? " sede" : " sedes") })),
+        h("div", { class: "sedes-wide" }, sedesCard(sedes))) : null,
+      semana.length ? h("details", { class: "esc-fold" },
+        h("summary", null, h("span", { class: "esc-fold-t", text: "Clases semanales" }),
+          E.edad ? h("span", { class: "age-badge", text: E.edad }) : h("span", { class: "esc-fold-n", text: semana.length + " clases" })),
       h("div", { class: "week" }, semana.map(function (w) {
         return h("div", { class: "wk" }, h("span", { class: "wk-time", style: "color:" + colorVar(w.color) }, w.duracion || ""),
           h("h3", null, h("i", { class: "dot", style: "background:" + colorVar(w.color) }), w.nombre || ""), w.texto ? h("p", { text: w.texto }) : null,
           (w.enlace && (/^#[a-z]+$/.test(w.enlace) || safeUrl(w.enlace))) ? h("a", { class: "btn ghost small wk-link", href: w.enlace, target: /^#/.test(w.enlace) ? null : "_blank", rel: /^#/.test(w.enlace) ? null : "noopener", text: (w.boton || "Saber más") + " →" }) : null);
-      })),
+      }))) : null
       )),
     cuotas.length ? h("section", { class: "block alt" }, h("div", { class: "wrap" },
       h("div", { class: "row-head" }, h("div", null, h("h2", { text: E.cuotasTitulo || "Cuotas" }), h("p", { class: "muted", text: "Precios por " + periodo }))),
@@ -1165,7 +1169,7 @@ var SCHEMAS = {
   enlaces: { label: "Enlaces", singular: "enlace", fields: [
     { k: "nombre", l: "Nombre", req: true, ph: "Instagram" },
     { k: "url", l: "Dirección web", type: "url", req: true, ph: "https://…" },
-    { k: "color", l: "Color del botón", type: "color", help: "Código HTML (por ejemplo #1877F2) o elige uno de la paleta. Vacío: el color de la red si la reconoce (Instagram, Facebook, YouTube…) o el normal de la web." },
+    { k: "color", l: "Color del botón", type: "color" },
     { k: "orden", l: "Orden", type: "number" }],
     title: function (d) { return d.nombre; }, sub: function (d) { return d.url + (colorHex(d.color) ? " · " + colorHex(d.color) : ""); }, sort: byOrden },
   musicos: { label: "Músicos", singular: "músico", fields: [

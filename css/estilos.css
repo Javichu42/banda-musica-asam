@@ -1985,3 +1985,14 @@ button.pin-av { cursor: zoom-in; }
 .color-sw.sw-auto { width: auto; padding: 0 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font: 700 .72rem var(--f-body); }
 .aform .color-row input.color-txt { width: auto; flex: 1 1 auto; min-width: 0; }
 .aform .color-row input.color-pick { width: 46px !important; min-width: 46px; max-width: 46px; flex: 0 0 46px; padding: 3px; }
+/* Escuela: sedes y clases semanales desplegables */
+.esc-fold { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); overflow: hidden; }
+.esc-fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 16px 20px; font: 700 1.15rem var(--f-display); }
+.esc-fold > summary::-webkit-details-marker { display: none; }
+.esc-fold > summary::after { content: ""; margin-left: auto; width: 10px; height: 10px; border-right: 2.5px solid var(--muted); border-bottom: 2.5px solid var(--muted); transform: rotate(45deg); transition: transform .2s; flex: none; }
+.esc-fold[open] > summary::after { transform: rotate(-135deg); }
+.esc-fold > summary:hover { background: var(--surface-2); }
+.esc-fold-n { font: 600 .85rem var(--f-body); color: var(--muted); }
+.esc-fold > .week, .esc-fold > .sedes-wide { padding: 0 20px 20px; margin: 0; }
+.esc-fold .sedes-card { box-shadow: none; }
+.esc-fold[open] > summary { margin-bottom: 16px; border-bottom: 1px solid var(--line); }
