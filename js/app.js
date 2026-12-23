@@ -1679,7 +1679,7 @@ function adminCrud(col) {
   if (editId && !current) { editId = null; EDITING[col] = null; }
   var st = statusEl();
   var form = h("form", { class: "aform", novalidate: true });
-  add(form, h("h3", { text: current ? "Editar " + S.singular : "Añadir " + S.singular + (col === "musicos" || col === "directiva" ? " (sin cuenta)" : "") }));
+  add(form, h("h3", { text: current ? "Editar " + S.singular : "Añadir " + S.singular + (col === "musicos" || col === "directiva" || col === "profesores" ? " (sin cuenta)" : "") }));
   var widgets = {};
   S.fields.forEach(function (f) {
     var val = current ? current[f.k] : null;
@@ -1729,7 +1729,19 @@ function adminCrud(col) {
   });
   if (FLASH && FLASH.col === col) { setStatus(st, FLASH.msg, true); FLASH = null; }
 
-  var all = DATA[col].filter(function (x) { return col !== "musicos" || !soloProfesor(x); }).slice().sort(S.sort);
+  var all = DATA[col].filter(function (x) { return col !== "musicos" || !soloProfesor(x); }).slice();
+  // Como en Músicos: quien tiene cuenta aparece en la lista (se gestiona en Personas y accesos) junto a los añadidos a mano
+  var deCuentas = [];
+  if (col === "directiva") deCuentas = (JUNTA_CARGOS || []).map(function (p) { return { id: "cta-" + p.user_id, user_id: p.user_id, nombre: p.nombre, cargo: p.cargo, orden: p.orden, _cuenta: true }; });
+  if (col === "profesores") deCuentas = DATA.musicos.filter(function (m) { return m.user_id && m.profesor; }).map(function (m) { return { id: "cta-" + m.user_id, user_id: m.user_id, nombre: m.nombre, especialidad: m.especialidad || "", orden: 500, _cuenta: true }; });
+  // Si alguien con cuenta también se añadió a mano con el mismo nombre, se queda la ficha a mano (editable) marcada como vinculada
+  if (deCuentas.length) {
+    var vinc = {};
+    all.forEach(function (x) { var c = deCuentas.filter(function (c) { return norm(c.nombre) === norm(x.nombre); })[0]; if (c) vinc[x.id] = c.user_id; });
+    all = deCuentas.filter(function (c) { return !all.some(function (x) { return vinc[x.id] === c.user_id; }); })
+      .concat(all.map(function (x) { return vinc[x.id] ? Object.assign({}, x, { _vinc: vinc[x.id] }) : x; }));
+  }
+  all.sort(S.sort);
   var items = S.filter && LIST_FILTER[col] ? all.filter(function (x) { return x[S.filter.k] === LIST_FILTER[col]; }) : all;
   var filterEl = S.filter ? h("div", { class: "list-filter" }, h("label", { for: "lf-" + col, text: S.filter.label + ":" }),
     h("select", { id: "lf-" + col, onchange: function (e) { LIST_FILTER[col] = e.target.value; render(); } },
@@ -1742,13 +1754,14 @@ function adminCrud(col) {
   var rows = [];
   items.forEach(function (it) {
     if (S.group) { var g = S.group(it); if (g !== lastGroup) { rows.push(h("p", { class: "group-h", text: g })); lastGroup = g; } }
-    var thumbId = (Array.isArray(it.fotos) && it.fotos[0]) || it.foto;
+    var thumbId = it._cuenta || it._vinc ? fotoDeUsuario(it.user_id || it._vinc) : ((Array.isArray(it.fotos) && it.fotos[0]) || it.foto);
     var thumb = thumbId ? h("img", { src: blobUrl(thumbId), alt: "" }) : null;
     rows.push(h("div", { class: "aitem" + (it.id === editId ? " editing" : "") }, thumb,
-      h("div", { class: "t", style: "flex:1" }, h("b", { text: S.title(it) || "(sin título)" }), h("span", { text: S.sub(it) || "" })),
+      h("div", { class: "t", style: "flex:1" }, h("b", { text: S.title(it) || "(sin título)" }), h("span", { text: (it._cuenta || it._vinc ? "Con cuenta" + (S.sub(it) ? " · " : "") : "") + (S.sub(it) || "") })),
+      it._cuenta ? h("div", { class: "acts" }, h("a", { class: "btn ghost small", href: "#admin-" + (col === "directiva" && can("cuentas") ? "cargos" : "personas"), text: col === "directiva" ? "Cambiar cargo" : "Gestionar cuenta" })) :
       h("div", { class: "acts" },
         h("button", { class: "btn ghost small", type: "button", text: "Editar", onclick: function () { EDITING[col] = it.id; render(); var f = document.querySelector(".aform input, .aform textarea"); if (f) f.focus(); } }),
-        (col === "musicos" && it.user_id) ? h("a", { class: "btn ghost small", href: "#admin-cuentas", text: "Gestionar cuenta" }) : deleteButton(function (b) {
+        (col === "musicos" && it.user_id) ? h("a", { class: "btn ghost small", href: "#admin-personas", text: "Gestionar cuenta" }) : deleteButton(function (b) {
           DB.collection(col).doc(it.id).delete().then(function () {
             if (ASSETS) [].concat(it.fotos || [], it.foto || []).filter(isStored).forEach(function (a) { ASSETS.delete(a).catch(function () {}); });
             if (EDITING[col] === it.id) EDITING[col] = null; FLASH = { col: col, msg: "Borrado." }; render();
@@ -1757,7 +1770,7 @@ function adminCrud(col) {
   });
   var list = h("div", null, filterEl, rows.length ? h("div", { class: "alist" }, rows)
     : h("div", { class: "empty" }, h("p", { text: "Todavía no hay nada aquí. Usa el formulario para añadir el primero." })));
-  var avisoJunta = col === "directiva" && JUNTA_CARGOS && JUNTA_CARGOS.length ? h("p", { class: "sg-priv junta-auto" }, "La página Dirección muestra automáticamente a quien tiene un cargo en ", h("a", { href: "#admin-personas", text: "Personas y accesos" }), " (menos el Administrador general). Aquí puedes añadir miembros sin cuenta. Si pones el mismo nombre que alguien con cuenta, se usan tu cargo, foto y presentación para esa persona.") : null;
+  var avisoJunta = col === "directiva" && JUNTA_CARGOS && JUNTA_CARGOS.length ? h("p", { class: "sg-priv junta-auto" }, "La página Dirección muestra automáticamente a quien tiene un cargo en ", h("a", { href: "#admin-personas", text: "Personas y accesos" }), " (menos el Administrador general). Aquí puedes añadir miembros sin cuenta.") : null;
   return avisoJunta ? h("div", null, avisoJunta, h("div", { class: "admin-grid" }, list, form)) : h("div", { class: "admin-grid" }, list, form);
 }
 var FLASH = null;
