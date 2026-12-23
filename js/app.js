@@ -4388,7 +4388,7 @@ function adminPines() {
     h("h3", { class: "pin-arch-h", text: "Archivo (" + archivo.length + ")" }),
     h("p", { class: "muted small", text: "Quienes ya no están en la banda. Al pulsar «Quitar» en un músico actual puedes pasarlo aquí; y si se borra la ficha de alguien con pin, su pin pasa aquí solo." }),
     archivo.length ? h("div", { class: "alist" }, archivo.map(fila)) : h("div", { class: "empty" }, h("p", { text: "El archivo está vacío." })));
-  return h("div", null,
+  return h("div", { class: "pin-admin" },
     h("div", { class: "row-head" }, h("h2", { text: "Pin de plata" })),
     h("p", { class: "muted", text: "Distinción que el presidente/a entrega a algunos músicos en el concierto de Santa Cecilia. Quien lo tiene lleva un arpa gris junto a su nombre en la plantilla de la web, y todos (también los del archivo) salen en la página Historia. Con «Ocultar», un pin deja de verse en la web pública." }),
     h("div", { class: "admin-grid" }, h("div", null, h("h3", { text: "En la banda (" + actuales.length + ")" }), lista), form));

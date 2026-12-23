@@ -394,13 +394,16 @@ footer { --foot-bg: #12223b; --foot-fg: #e6edf8; --foot-line: rgba(230, 237, 248
 .ms-item .dot { grid-row: 1 / 3; align-self: center; width: 16px; height: 12px; }
 .ms-item b { font-family: var(--f-display); font-size: 1.2rem; }
 .ms-item span { color: var(--muted); font-size: .88rem; }
-.ms-item b { position: relative; }
-.ms-item b::after { position: absolute; left: 100%; white-space: pre; content: " →"; color: var(--muted); font-weight: 500; opacity: 0; transition: opacity .15s; }
-.ms-item:hover b::after { opacity: 1; }
+/* Flecha en la esquina superior derecha (aparece al pasar el ratón), con hueco para que no tape el texto */
+.ms-item { position: relative; padding-right: 38px; }
+.ms-item::after { content: ""; position: absolute; top: 12px; right: 12px; width: 20px; height: 20px; background: var(--muted); opacity: 0; transition: opacity .15s, transform .15s;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h13M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h13M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
+.ms-item:hover::after { opacity: 1; transform: translateX(2px); }
 @media (max-width: 860px) {
   .hero .wrap.ms-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-block: 0; gap: 0; }
   .ms-years { grid-column: 1 / -1; border-right: 0; border-bottom: 1px solid var(--line); padding-right: 0; }
-  .ms-item { padding: 14px 12px; }
+  .ms-item { padding: 14px 34px 14px 12px; }
 }
 @media (max-width: 520px) {
   .hero .wrap.ms-grid { grid-template-columns: 1fr; }
@@ -637,7 +640,7 @@ button.mus-av { cursor: zoom-in; }
 /* Inicio: recuadro Hacerse socio */
 .ms-item.ms-socio { background: color-mix(in srgb, var(--naranja) 9%, transparent); }
 .ms-item.ms-socio:hover { background: color-mix(in srgb, var(--naranja) 16%, transparent); }
-@media (max-width: 860px) and (min-width: 521px) { .ms-item { padding: 14px 10px; } .ms-item span { font-size: .8rem; } }
+@media (max-width: 860px) and (min-width: 521px) { .ms-item { padding: 14px 32px 14px 10px; } .ms-item span { font-size: .8rem; } }
 
 /* Alto de las cabeceras */
 .page-head.head-mid > .wrap { padding-block: 66px 104px; }
@@ -1963,3 +1966,9 @@ button.pin-av { cursor: zoom-in; }
 .pin-item .t { min-width: 180px; }
 .pin-elegir { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px dashed var(--line); }
 .pin-elegir small { flex-basis: 100%; }
+
+/* Pin de plata: más aire entre el texto y las listas */
+.pin-admin > p.muted { margin: 0 0 22px; }
+.pin-admin .admin-grid > div > h3 { margin: 0 0 12px; }
+.pin-admin .pin-arch-h { margin: 28px 0 4px; }
+.pin-admin .pin-arch-h + p { margin: 0 0 12px; }
