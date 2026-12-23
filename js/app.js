@@ -425,10 +425,23 @@ function socialBrand(l) {
   if (/spotify/.test(t)) return "spotify";
   return "";
 }
+// Color propio de un enlace (#RGB o #RRGGBB); devuelve "" si no es válido
+function colorHex(c) {
+  var v = String(c || "").trim();
+  if (/^#?[0-9a-f]{3}$/i.test(v)) v = "#" + v.replace("#", "").split("").map(function (x) { return x + x; }).join("");
+  if (/^#?[0-9a-f]{6}$/i.test(v)) return ("#" + v.replace("#", "")).toUpperCase();
+  return "";
+}
+// Texto blanco o negro según lo claro que sea el fondo
+function textoSobre(hex) {
+  var n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 165 ? "#111" : "#fff";
+}
+function estiloEnlace(l) { var c = colorHex(l.color); return c ? "background:" + c + ";color:" + textoSobre(c) + " !important;border-color:transparent" : null; }
 function linksList() {
   return DATA.enlaces.slice().sort(byOrden).filter(function (l) { return safeUrl(l.url); }).map(function (l) {
-    var b = socialBrand(l);
-    return h("a", { class: b ? "btn soc soc-" + b : "btn ghost", href: l.url, target: "_blank", rel: "noopener", text: l.nombre });
+    var b = socialBrand(l), c = colorHex(l.color);
+    return h("a", { class: c ? "btn soc" : b ? "btn soc soc-" + b : "btn ghost", style: estiloEnlace(l), href: l.url, target: "_blank", rel: "noopener", text: l.nombre });
   });
 }
 
@@ -1152,8 +1165,9 @@ var SCHEMAS = {
   enlaces: { label: "Enlaces", singular: "enlace", fields: [
     { k: "nombre", l: "Nombre", req: true, ph: "Instagram" },
     { k: "url", l: "Dirección web", type: "url", req: true, ph: "https://…" },
+    { k: "color", l: "Color del botón", type: "color", help: "Código HTML (por ejemplo #1877F2) o elige uno de la paleta. Vacío: el color de la red si la reconoce (Instagram, Facebook, YouTube…) o el normal de la web." },
     { k: "orden", l: "Orden", type: "number" }],
-    title: function (d) { return d.nombre; }, sub: function (d) { return d.url; }, sort: byOrden },
+    title: function (d) { return d.nombre; }, sub: function (d) { return d.url + (colorHex(d.color) ? " · " + colorHex(d.color) : ""); }, sort: byOrden },
   musicos: { label: "Músicos", singular: "músico", fields: [
     { k: "nombre", l: "Nombre y apellidos", req: true },
     { k: "formacion", l: "Formación", type: "select", req: true, options: [["Banda", "Banda"], ["Bandín", "Bandín"], ["Banda y Bandín", "Banda y Bandín"]] },
@@ -1688,6 +1702,37 @@ function fieldWidget(col, f, val) {
       f.help ? h("small", { text: f.help }) : null);
     return { el: el2, original: initial.slice(), get: function () { return { keep: keep.slice(), files: added.map(function (a) { return a.file; }) }; } };
   }
+  if (f.type === "color") {
+    var PALETA = [["#1877F2", "Facebook"], ["#E4405F", "Instagram"], ["#FF0000", "YouTube"], ["#25D366", "WhatsApp"], ["#000000", "TikTok / X"], ["#1DB954", "Spotify"],
+      ["#3F7FD6", "Azul de la Banda"], ["#EE7A10", "Naranja del Bandín"], ["#1F8F48", "Verde de la Escuela"], ["#7442C8", "Morado"], ["#566074", "Gris"]];
+    var txt = h("input", { id: id, name: f.k, type: "text", placeholder: "#1877F2", maxlength: 7, autocomplete: "off", spellcheck: "false", class: "color-txt" });
+    var pick = h("input", { type: "color", class: "color-pick", "aria-label": "Elegir color" });
+    var muestra = h("span", { class: "color-muestra", "aria-hidden": "true" });
+    function pintar() {
+      var c = colorHex(txt.value);
+      muestra.style.background = c || "transparent"; muestra.classList.toggle("vacia", !c);
+      muestra.textContent = c ? "" : "Auto";
+      if (c) pick.value = c.toLowerCase();
+      txt.classList.toggle("mal", !!txt.value.trim() && !c);
+      [].forEach.call(sw.children, function (b) { b.setAttribute("aria-pressed", String(b.dataset.c === c)); });
+    }
+    var sw = h("div", { class: "color-paleta", role: "group", "aria-label": "Paleta de colores" }, PALETA.map(function (p) {
+      var b = h("button", { type: "button", class: "color-sw", title: p[1] + " " + p[0], "aria-label": p[1], style: "background:" + p[0] });
+      b.dataset.c = p[0];
+      b.addEventListener("click", function () { txt.value = p[0]; pintar(); });
+      return b;
+    }).concat([h("button", { type: "button", class: "color-sw sw-auto", title: "Automático", "aria-label": "Automático", text: "Auto", onclick: function () { txt.value = ""; pintar(); } })]));
+    pick.addEventListener("input", function () { txt.value = pick.value.toUpperCase(); pintar(); });
+    txt.addEventListener("input", pintar);
+    if (val) txt.value = val;
+    pintar();
+    return { el: h("div", { class: "field" }, h("label", { for: id, text: f.l }), h("div", { class: "color-row" }, muestra, txt, pick), sw, f.help ? h("small", { text: f.help }) : null),
+      get: function () {
+        var v = txt.value.trim(); if (!v) return "";
+        var c = colorHex(v); if (!c) throw new Error("El color tiene que ser un código HTML como #1877F2.");
+        return c;
+      } };
+  }
   var input2;
   if (f.type === "textarea") input2 = h("textarea", { id: id, name: f.k, placeholder: f.ph || null });
   else if (f.type === "select") input2 = h("select", { id: id, name: f.k }, f.options.map(function (o) { return h("option", { value: o[0], text: o[1] }); }));
@@ -2054,7 +2099,7 @@ function renderFooter() {
         p.texto ? h("p", { text: p.texto }) : null, p.apoyos ? h("p", { text: p.apoyos }) : null),
       h("div", null, h("h4", { text: "La web" }), h("ul", null, pages.map(function (x) { return h("li", null, h("a", { href: "#" + x[0], text: x[1] })); }))),
       h("div", null, h("h4", { text: "Síguenos" }),
-        socials.length ? h("div", { class: "socials" }, socials.map(function (l) { var b = socialBrand(l); return h("a", { class: b ? "soc soc-" + b : "", href: l.url, target: "_blank", rel: "noopener", text: l.nombre }); })) : null,
+        socials.length ? h("div", { class: "socials" }, socials.map(function (l) { var b = socialBrand(l), c = colorHex(l.color); return h("a", { class: c ? "soc" : b ? "soc soc-" + b : "", style: estiloEnlace(l), href: l.url, target: "_blank", rel: "noopener", text: l.nombre }); })) : null,
         h("div", { class: "foot-contact" }, c.direccion ? h("span", { text: c.direccion }) : null, c.telefono ? h("span", { text: "Tel. " + c.telefono + " (WhatsApp)" }) : null, c.email ? h("span", { text: c.email }) : null))),
     h("div", { class: "foot-bottom" }, h("span", { text: p.copyright || "" }),
       h("span", { class: "foot-links" }, h("a", { href: "#privacidad", text: "Protección de datos" }), h("a", { href: "#privado", text: "Acceso privado" }))));

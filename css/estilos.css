@@ -1972,3 +1972,16 @@ button.pin-av { cursor: zoom-in; }
 .pin-admin .admin-grid > div > h3 { margin: 0 0 12px; }
 .pin-admin .pin-arch-h { margin: 28px 0 4px; }
 .pin-admin .pin-arch-h + p { margin: 0 0 12px; }
+/* Selector de color (enlaces y redes) */
+.color-row { display: flex; align-items: center; gap: 8px; }
+.color-row .color-txt { flex: 1; min-width: 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; }
+.color-row .color-txt.mal { border-color: #d64545; }
+.color-muestra { width: 42px; height: 42px; border-radius: 12px; flex: none; border: 1px solid var(--line); display: grid; place-items: center; font-size: .68rem; font-weight: 700; color: var(--muted); }
+.color-muestra.vacia { background: repeating-linear-gradient(45deg, var(--surface), var(--surface) 5px, var(--surface-2) 5px, var(--surface-2) 10px) !important; }
+.color-pick { width: 46px; height: 42px; padding: 3px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; flex: none; }
+.color-paleta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.color-sw { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+.color-sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--fg); }
+.color-sw.sw-auto { width: auto; padding: 0 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); font: 700 .72rem var(--f-body); }
+.aform .color-row input.color-txt { width: auto; flex: 1 1 auto; min-width: 0; }
+.aform .color-row input.color-pick { width: 46px !important; min-width: 46px; max-width: 46px; flex: 0 0 46px; padding: 3px; }
