@@ -2318,8 +2318,8 @@ button.pin-av { cursor: zoom-in; }
 .enc-op.mia { border-color: var(--verde); }
 .enc-op.mia::before { background: color-mix(in srgb, var(--verde) 22%, transparent); }
 .enc-op:disabled { cursor: default; }
-.enc-check { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: .8rem; font-weight: 800; color: #fff; }
-.enc-op.mia .enc-check { background: var(--verde); border-color: var(--verde); }
+.enc-tick { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-size: .8rem; font-weight: 800; color: #fff; }
+.enc-op.mia .enc-tick { background: var(--verde); border-color: var(--verde); }
 .enc-t { flex: 1; min-width: 0; }
 .enc-n { flex: none; font-size: .8rem; color: var(--muted); font-weight: 700; }
 .enc-quien { margin: 2px 0 0 36px; font-size: .84rem; }
@@ -2370,3 +2370,4 @@ button.pin-av { cursor: zoom-in; }
 .aform input, .aform select, .aform textarea { max-width: 100%; box-sizing: border-box; }
 .aform input[type="file"] { width: 100%; font-size: .85rem; }
 .drop { overflow: hidden; }
+.cargos-panel .aform .perm-checks.enc-wrap, .perm-checks.enc-wrap { grid-template-columns: 1fr !important; }

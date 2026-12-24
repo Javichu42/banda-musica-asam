@@ -4318,7 +4318,7 @@ function encuestaCard(enc) {
     var quien = uids.filter(function (u) { return (votos[u] || []).indexOf(o) >= 0; });
     var pct = total ? Math.round(100 * quien.length / total) : 0, mia = mios.indexOf(o) >= 0;
     var b = h("button", { type: "button", class: "enc-op" + (mia ? " mia" : ""), "aria-pressed": mia ? "true" : "false", disabled: enc.cerrada || !me || null, style: "--p:" + pct + "%" },
-      h("span", { class: "enc-check", "aria-hidden": "true", text: mia ? "✓" : "" }), h("span", { class: "enc-t", text: o }), h("span", { class: "enc-n", text: quien.length + (total ? " · " + pct + "%" : "") }));
+      h("span", { class: "enc-tick", "aria-hidden": "true", text: mia ? "✓" : "" }), h("span", { class: "enc-t", text: o }), h("span", { class: "enc-n", text: quien.length + (total ? " · " + pct + "%" : "") }));
     b.addEventListener("click", function () { votar(enc, o, b); });
     return h("div", { class: "enc-op-w" }, b,
       puedeEncuestas() && quien.length ? h("details", { class: "enc-quien" }, h("summary", { text: "Quién (" + quien.length + ")" }), h("p", { text: quien.map(nombre).sort(function (x, y) { return x.localeCompare(y, "es"); }).join(", ") })) : null);
@@ -5340,8 +5340,9 @@ function cargoForm(c) {
   });
   var hayEncargo = CARGOS.list.some(function (x) { return "encargo" in x; });
   var encCb = h("input", { type: "checkbox", id: pre + "-enc", checked: c && c.encargo || null, disabled: c && c.sistema || null });
-  var encEl = hayEncargo ? h("label", { class: "perm-check enc-check", for: pre + "-enc" }, encCb, h("span", null, h("b", { text: "📌 Es un encargo, no un cargo de la directiva" }),
-    h("small", { text: "Para alguien que se encarga de algo concreto: tiene los permisos de arriba, pero no ve tareas, reuniones, altas ni sugerencias, y no sale en la Junta Directiva de la web." }))) : null;
+  // Va dentro de su propia rejilla para que tenga el mismo aspecto que las casillas de permisos
+  var encEl = hayEncargo ? h("div", { class: "perm-checks enc-wrap" }, h("label", { class: "perm-check enc-check", for: pre + "-enc" }, encCb, h("span", null, h("b", { text: "📌 Es un encargo, no un cargo de la directiva" }),
+    h("small", { text: "Para alguien que se encarga de algo concreto: tiene los permisos de arriba, pero no ve tareas, reuniones, altas ni sugerencias, y no sale en la Junta Directiva de la web." })))) : null;
   var btn = h("button", { class: "btn primary small", type: "submit", text: c ? "Guardar" : "Añadir cargo" });
   var f = h("form", { class: c ? "cargo-edit" : "aform", novalidate: true }, c ? null : h("h3", { text: "Nuevo cargo" }),
     h("div", { class: "field" }, h("label", { for: pre + "-n", text: "Nombre *" }), nombre),
