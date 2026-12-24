@@ -2652,8 +2652,8 @@ function areaInicio() {
     hero = h("section", { class: "ini-card ini-hero tipo-actuaciones" + (ans ? " mine-" + ans.estado : "") },
       h("span", { class: "ini-pill", text: "Próxima actuación" }),
       h("a", { class: "ini-hero-link", href: "#musicos-evento~" + e.id },
-        img ? h("div", { class: "ini-hero-img" }, h("img", { src: blobUrl(img), alt: "", loading: "lazy" }))
-          : h("div", { class: "ini-hero-img ini-sin-img tipo-" + tipoGrupo(e), "aria-hidden": "true" }, icon("repertorio")),
+        // Sin foto no se pone ningún recuadro: solo el texto
+        img ? h("div", { class: "ini-hero-img" }, h("img", { src: blobUrl(img), alt: "", loading: "lazy" })) : null,
         h("div", { class: "ini-hero-txt" },
           h("span", { class: "ini-when", text: fechaLarga(e).toUpperCase() }),
           h("h2", { text: e.titulo }),

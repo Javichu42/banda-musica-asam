@@ -2352,3 +2352,8 @@ button.pin-av { cursor: zoom-in; }
 .chips.ag-tipos > * { font-size: 1rem; }
 @media (max-width: 420px) { .chips.ag-tipos > * { font-size: .88rem; } }
 @media (max-width: 380px) { .chips.ag-tipos > * { font-size: .82rem; padding-left: 6px; padding-right: 6px; } }
+/* Próxima actuación: banner más bajo; sin foto, el texto empieza arriba */
+.ini-hero-img { height: 170px; }
+@media (min-width: 1100px) { .ini-layout .ini-hero-img { height: 190px; } }
+@media (max-width: 560px) { .ini-hero-img { height: 120px; } }
+.ini-hero-link > .ini-hero-txt:first-child { padding-top: 26px; }
