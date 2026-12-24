@@ -2327,3 +2327,14 @@ button.pin-av { cursor: zoom-in; }
 .enc-quien p { margin: 4px 0 0; }
 .enc-new { justify-self: start; }
 .enc-form { max-width: 560px; }
+/* Agenda: Todos / Actuaciones / Ensayos / Otros en una sola fila, a partes iguales */
+.chips.ag-tipos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; flex-wrap: nowrap; overflow: visible; }
+.chips.ag-tipos > * { min-width: 0; justify-content: center; text-align: center; padding-left: 4px; padding-right: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 420px) { .chips.ag-tipos > * { font-size: .78rem; } }
+@media (min-width: 761px) { .chips.ag-tipos { max-width: 560px; } }
+@media (max-width: 420px) { .chips.ag-tipos { gap: 4px; } .chips.ag-tipos > * { font-size: .72rem; letter-spacing: 0; padding-left: 2px; padding-right: 2px; } .chips.ag-tipos .n, .chips.ag-tipos small, .chips.ag-tipos .count { margin-left: 3px; } }
+/* «Convocatorias sin responder» en la Agenda: menos hueco con lo de arriba y lo de abajo */
+.agenda > .chips.ag-tipos { margin-bottom: 6px; }
+.agenda > .ag-pend { margin: 0 0 0; }
+.agenda > .ag-pend + .ag-week { margin-top: 12px; }
+@media (max-width: 380px) { .chips.ag-tipos > * { font-size: .66rem; } }
