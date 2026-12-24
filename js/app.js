@@ -2155,6 +2155,38 @@ function copyText(btn, el) {
 var navEl = document.getElementById("nav"), menuBtn = document.getElementById("menu-btn");
 menuBtn.addEventListener("click", function () { var o = navEl.classList.toggle("open"); menuBtn.setAttribute("aria-expanded", o ? "true" : "false"); });
 navEl.addEventListener("click", function (e) { if (e.target.tagName === "A") { navEl.classList.remove("open"); menuBtn.setAttribute("aria-expanded", "false"); } });
+/* Menú en pantallas medianas: caben los que caben y el resto va a los tres puntos de la derecha */
+var navMas = h("span", { class: "nav-more" }), navMasBtn = h("button", { type: "button", class: "nav-more-btn", "aria-label": "Más páginas", "aria-expanded": "false", title: "Más páginas", text: "⋯" }), navDrop = h("div", { class: "nav-drop" });
+navMas.appendChild(navMasBtn); navMas.appendChild(navDrop);
+var navOrden = null;
+function cerrarNavMas() { navMas.classList.remove("open"); navMasBtn.setAttribute("aria-expanded", "false"); }
+navMasBtn.addEventListener("click", function (e) { e.stopPropagation(); var o = navMas.classList.toggle("open"); navMasBtn.setAttribute("aria-expanded", o ? "true" : "false"); });
+document.addEventListener("click", function (e) { if (!navMas.contains(e.target)) cerrarNavMas(); });
+navDrop.addEventListener("click", function (e) { if (e.target.closest("a, button")) cerrarNavMas(); });
+var navOrd = 0;
+function ajustarNav() {
+  var items = Array.prototype.slice.call(navEl.children).concat(Array.prototype.slice.call(navDrop.children)).filter(function (n) { return n !== navMas; });
+  items.forEach(function (n) { if (!n.dataset.ord) n.dataset.ord = String(++navOrd); });
+  items.sort(function (a, b) { return a.dataset.ord - b.dataset.ord; }).forEach(function (n) { navEl.appendChild(n); });
+  if (navMas.parentNode) navMas.parentNode.removeChild(navMas);
+  cerrarNavMas();
+  var w = window.innerWidth;
+  var fit = w > 760 && w <= 1700 && !document.body.classList.contains("in-area");
+  document.body.classList.toggle("nav-fit", fit);
+  if (!fit) return;
+  navEl.classList.remove("open");
+  navEl.appendChild(navMas);
+  /* Se van primero los del final de la lista; «Hazte socio» y el idioma aguantan hasta el último */
+  var mid = navEl.querySelector(".nav-mid");
+  var cola = items.filter(function (n) { return n.tagName === "A"; }).reverse();
+  var lleno = function () { return navEl.scrollWidth > navEl.clientWidth + 1; };
+  for (var i = 0; i < cola.length && lleno(); i++) navDrop.insertBefore(cola[i], navDrop.firstChild);
+  if (mid && lleno()) navDrop.appendChild(mid);
+  navMas.hidden = !navDrop.children.length;
+}
+var navT = null;
+window.addEventListener("resize", function () { clearTimeout(navT); navT = setTimeout(ajustarNav, 80); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustarNav);
 
 var lastRoute = "";
 function route() {
@@ -2199,6 +2231,7 @@ function render() {
   add(page, PAGES[r.page](r.sub));
   app.appendChild(page);
   document.body.classList.toggle("in-area", r.page === "musicos" || (r.page === "admin" && TOP_SET));
+  ajustarNav();
   syncThemeColor();
   // Dentro del área, el logo de arriba lleva al Inicio del área (y en la directiva, a su inicio), no a la web pública
   var brand = document.querySelector(".top .brand");

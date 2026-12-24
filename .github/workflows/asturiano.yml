@@ -1,0 +1,16 @@
+# Comprueba en cada cambio que todos los textos de la web tienen traducción al asturiano.
+# Si falta alguno, la comprobación sale en rojo en GitHub con la lista (la web se publica igual en Vercel).
+name: Textos en asturiano
+on:
+  push:
+    paths: ["js/app.js", "js/ast.js", "tools/faltan-ast.js"]
+  workflow_dispatch:
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Buscar textos sin traducir
+        run: node tools/faltan-ast.js --check

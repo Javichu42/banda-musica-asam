@@ -2371,3 +2371,26 @@ button.pin-av { cursor: zoom-in; }
 .aform input[type="file"] { width: 100%; font-size: .85rem; }
 .drop { overflow: hidden; }
 .cargos-panel .aform .perm-checks.enc-wrap, .perm-checks.enc-wrap { grid-template-columns: 1fr !important; }
+
+/* Menú en pantallas medianas: los enlaces que caben y «⋯» a la derecha con el resto */
+@media (min-width: 761px) and (max-width: 1700px) {
+  body.nav-fit .top .menu-btn { display: none; }
+  body.nav-fit .top .wrap { gap: 24px; }
+  body.nav-fit .nav { display: flex; position: static; flex-direction: row; align-items: center; flex: 1; min-width: 0; gap: 2px; padding: 0; border: 0; box-shadow: none; background: none; max-height: none; overflow: visible; flex-wrap: nowrap; }
+  body.nav-fit .nav > a { padding: 8px 9px; font-size: .88rem; margin-top: 0; flex: none; }
+  body.nav-fit .nav > .nav-mid { padding: 0; gap: 6px; flex: none; margin-left: auto; }
+  body.nav-fit .nav > .nav-mid .socio-link { flex: none; font-size: .88rem; padding: 8px 14px; }
+  body.nav-fit .nav > .nav-mid .lang-btn { padding: 7px 9px; font-size: .78rem; }
+  body.nav-fit .nav > .private-link { margin-left: 6px; }
+  body.nav-fit .nav > .nav-mid + .nav-more, body.nav-fit .nav > .private-link + .nav-more { margin-left: 6px; }
+}
+.nav-more { position: relative; flex: none; margin-left: auto; }
+.nav-more[hidden] { display: none; }
+.nav-more-btn { border: 1px solid var(--line); background: var(--surface); color: var(--fg); font: 800 1.15rem/1 var(--f-body); letter-spacing: .05em; border-radius: 10px; width: 42px; height: 38px; display: grid; place-items: center; cursor: pointer; padding: 0 0 4px; }
+.nav-more-btn:hover, .nav-more.open .nav-more-btn { border-color: var(--azul); color: var(--azul-ink); }
+.nav-drop { display: none; position: absolute; right: 0; top: calc(100% + 8px); min-width: 230px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 6px; flex-direction: column; align-items: stretch; z-index: 60; }
+.nav-more.open .nav-drop { display: flex; }
+.nav-drop > a { padding: 10px 12px; font-size: .95rem; margin: 0 !important; border-radius: 8px; }
+.nav-drop > a.private-link { margin-top: 6px !important; }
+.nav-drop > .nav-mid { padding: 8px 4px 4px; gap: 8px; margin: 0; }
+.nav-drop > .nav-mid .socio-link { flex: 1; text-align: center; }
