@@ -5,11 +5,13 @@
 //   "evento"  → avisa a los convocados de uno o varios eventos nuevos (permiso «Área de músicos»)
 //   "anuncio" → avisa de un anuncio nuevo a sus destinatarios (cualquier miembro de la directiva)
 //   "sancion" → avisa a la persona sancionada (permiso «Reglamento y sanciones»)
+//   "cambio"  → avisa a todos los músicos de que ha cambiado la fecha, la hora o el lugar de un evento
 //   "encuesta" → avisa de una encuesta nueva a sus destinatarios o a los convocados de su evento
 //   "recordatorio" → recuerda un evento a los convocados que aún no han respondido (permiso «Área de músicos»)
 //   "recordatorios" → (sin sesión; lo lanza la tarea diaria de Supabase) recordatorio del mismo día
 //                     de los eventos de hoy que lo tengan activado, aviso a quien no ha respondido
-//                     a los eventos de dentro de 3 días, y cierre de las encuestas de eventos pasados.
+//                     a los eventos de dentro de 3 días, cierre de las encuestas de eventos pasados
+//                     y felicitación de los cumpleaños del día (al músico y aviso a toda la banda).
 // Secretos: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY y, opcional, VAPID_CONTACT (mailto:…).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -116,9 +118,27 @@ Deno.serve(async (req: Request) => {
         const cerrar = encAbiertas.filter((x) => pasados.has(String(x.evento_id))).map((x) => x.id);
         if (cerrar.length) { await adm.from("encuestas").update({ cerrada: true }).in("id", cerrar); encCerradas = cerrar.length; }
       }
-      if (!pendientes.length && !pendientes3.length) return json({ ok: true, eventos: 0, encuestasCerradas: encCerradas });
       const { data: musRows } = await adm.from("contenido").select("datos").eq("coleccion", "musicos");
       const mus: Musico[] = (musRows || []).map((r) => r.datos as Musico).filter((m) => m && m.user_id);
+      // Cumpleaños de hoy: felicitación al músico y aviso a toda la banda (una vez al año)
+      const cumples: string[] = [];
+      const bisiesto = (hy % 4 === 0 && hy % 100 !== 0) || hy % 400 === 0;
+      const dias = [hd].concat(hm === 2 && hd === 28 && !bisiesto ? [29] : []);
+      const { data: cuRows, error: ce } = await adm.from("cumpleanos").select("user_id, dia, avisado").eq("mes", hm).in("dia", dias);
+      if (!ce) {
+        const todos = mus.filter((m) => FORMACIONES.includes(String(m.formacion))).map((m) => String(m.user_id));
+        for (const c of (cuRows || []).filter((x) => x.avisado !== hy)) {
+          const m = mus.find((x) => String(x.user_id) === String(c.user_id));
+          if (!m || !FORMACIONES.includes(String(m.formacion))) continue;
+          await adm.from("cumpleanos").update({ avisado: hy }).eq("user_id", c.user_id);
+          const nombre = String(m.nombre || "un músico");
+          const primero = nombre.split(" ")[0];
+          await enviarATodos(adm, [String(c.user_id)], { title: "🎂 ¡Feliz cumpleaños, " + primero + "!", body: "Toda la banda te felicita. ¡Que lo pases genial!", url: "/#musicos-inicio", tag: "cumple-" + c.user_id + "-" + hy });
+          await enviarATodos(adm, todos.filter((u) => u !== String(c.user_id)), { title: "🎂 Hoy es el cumpleaños de " + nombre, body: "¡No te olvides de felicitarle!", url: "/#musicos-inicio", tag: "cumple-" + c.user_id + "-" + hy });
+          cumples.push(nombre);
+        }
+      }
+      if (!pendientes.length && !pendientes3.length) return json({ ok: true, eventos: 0, encuestasCerradas: encCerradas, cumpleanos: cumples.length });
       const resumen = [];
       for (const row of pendientes) {
         const e = { id: row.id, ...(row.datos as Evento) } as Evento;
@@ -140,7 +160,7 @@ Deno.serve(async (req: Request) => {
         const r = await enviarATodos(adm, quien, { title: ("⏰ ¿Vas a ir? " + (e.titulo || "")).slice(0, 120), body: ("Todavía no has respondido. " + cuando + (e.lugar ? " · " + e.lugar : "") + ". Toca para responder.").slice(0, 240), url: "/#musicos-evento~" + e.id, tag: "pregunta-" + e.id });
         resumen.push({ id: e.id, a3dias: true, ...r });
       }
-      return json({ ok: true, eventos: resumen.length, encuestasCerradas: encCerradas, resumen });
+      return json({ ok: true, eventos: resumen.length, encuestasCerradas: encCerradas, cumpleanos: cumples.length, resumen });
     }
 
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
@@ -227,6 +247,24 @@ Deno.serve(async (req: Request) => {
       const d = a.datos as { titulo?: string; texto?: string; destinatarios?: string };
       const quien = musicos.filter((m) => paraAnuncio(d.destinatarios || "Todos", m) && m.user_id !== ud.user.id).map((m) => String(m.user_id));
       const r = await enviarA(quien, { title: "📣 " + (d.titulo || "Nuevo aviso").slice(0, 110), body: (d.texto || "Toca para leerlo.").slice(0, 240), url: "/#musicos-avisos", tag: "anuncio-" + a.id });
+      return json({ ok: true, ...r });
+    }
+
+    // ---------- Cambio de fecha, hora o lugar de un evento: aviso a todos los músicos ----------
+    if (body.action === "cambio") {
+      const { data: m1 } = await userClient.rpc("tiene_permiso", { p: "musica" });
+      const { data: m2 } = await userClient.rpc("es_admin");
+      if (m1 !== true && m2 !== true) return json({ error: "Tu cargo no puede cambiar eventos." }, 403);
+      const { data: evRows, error: ee } = await admin.from("contenido").select("id, datos").eq("coleccion", "eventos").eq("id", String(body.id || "")).limit(1);
+      if (ee) throw ee;
+      const row = evRows && evRows[0];
+      if (!row) return json({ error: "No se encuentra el evento." }, 404);
+      const e = { id: row.id, ...(row.datos as Evento) } as Evento;
+      const quien = musicos.filter((m) => FORMACIONES.includes(String(m.formacion)) && m.user_id !== ud.user.id).map((m) => String(m.user_id));
+      const cambios: string[] = (Array.isArray(body.cambios) ? body.cambios : []).map(String).slice(0, 4);
+      const que = cambios.length ? "Cambia " + (cambios.length > 1 ? cambios.slice(0, -1).join(", ") + " y " + cambios[cambios.length - 1] : cambios[0]) + ". " : "";
+      const cuando = fechaLarga(e.fecha) + (e.hora ? " a las " + e.hora : "");
+      const r = await enviarA(quien, { title: ("✏️ Cambio: " + (e.titulo || "evento")).slice(0, 120), body: (que + "Ahora: " + cuando + (e.lugar ? " · " + e.lugar : "") + ".").slice(0, 240), url: "/#musicos-evento~" + e.id, tag: "cambio-" + e.id });
       return json({ ok: true, ...r });
     }
 

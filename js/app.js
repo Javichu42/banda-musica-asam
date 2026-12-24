@@ -1256,6 +1256,83 @@ function vigilarActualizaciones() {
   setInterval(function () { if (document.visibilityState === "visible") comprobarActualizacion(); }, 5 * 60 * 1000);
 }
 // Tarjeta del perfil: actualizar a mano
+/* Cumpleaños: cada músico pone su día y mes (no el año). Ese día la app felicita a toda la banda */
+var CUMPLE = { loaded: false, loading: false, dia: null, mes: null, falta: false };
+function cumpleCard() {
+  var me = myMusico();
+  if (!SESSION || !me || !tocaEnBanda(me)) return null;
+  if (!CUMPLE.loaded && !CUMPLE.loading) {
+    CUMPLE.loading = true;
+    SB.from("cumpleanos").select("dia,mes").eq("user_id", SESSION.user.id).limit(1).then(function (r) {
+      CUMPLE.loading = false; CUMPLE.loaded = true;
+      if (r.error) { CUMPLE.falta = /cumpleanos|relation|schema cache/i.test(r.error.message || ""); }
+      else if (r.data && r.data[0]) { CUMPLE.dia = r.data[0].dia; CUMPLE.mes = r.data[0].mes; }
+      render();
+    });
+  }
+  var st = statusEl();
+  var dia = h("select", { id: "cu-dia", "aria-label": "Día" }, h("option", { value: "", text: "Día" }), Array.apply(null, Array(31)).map(function (x, i) { return h("option", { value: String(i + 1), text: String(i + 1), selected: CUMPLE.dia === i + 1 || null }); }));
+  var MES = (LANG === "ast" && window.ASAM_AST && window.ASAM_AST.meses) || ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  var mes = h("select", { id: "cu-mes", "aria-label": "Mes" }, h("option", { value: "", text: "Mes" }), MES.map(function (n, i) { return h("option", { value: String(i + 1), text: n, selected: CUMPLE.mes === i + 1 || null }); }));
+  var guardar = h("button", { class: "btn primary small", type: "submit", text: "Guardar" });
+  function hecho(d, m, msg) { CUMPLE.dia = d; CUMPLE.mes = m; guardar.disabled = false; setStatus(st, msg, true); }
+  var quitar = CUMPLE.dia ? h("button", { class: "btn ghost small", type: "button", text: "Quitar", onclick: function () {
+    SB.from("cumpleanos").delete().eq("user_id", SESSION.user.id).then(check).then(function () { hecho(null, null, "Quitado."); render(); }, function (e) { setStatus(st, errMsg(e), false); });
+  } }) : null;
+  var form = h("form", { class: "cbox cumple-card", novalidate: true }, h("h3", { text: "🎂 Tu cumpleaños" }),
+    h("p", { class: "muted small", text: "Si lo pones, ese día la app avisa a todos los músicos para que te feliciten. Solo se guarda el día y el mes, y no lo ve nadie más." }),
+    CUMPLE.falta ? h("p", { class: "status bad", text: "Falta ejecutar supabase/cumpleanos-calendario.sql en Supabase." }) :
+    h("div", { class: "cumple-sel" }, dia, mes), h("div", { class: "form-acts" }, guardar, quitar), st);
+  form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var d = Number(dia.value), m = Number(mes.value);
+    if (!d || !m) { setStatus(st, "Elige el día y el mes.", false); return; }
+    if (d > [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]) { setStatus(st, "Ese mes no tiene tantos días.", false); return; }
+    guardar.disabled = true;
+    SB.from("cumpleanos").upsert({ user_id: SESSION.user.id, dia: d, mes: m }).then(check).then(function () { hecho(d, m, "Guardado. ¡Ese día te felicitará toda la banda!"); }, function (e) { guardar.disabled = false; setStatus(st, errMsg(e), false); });
+  });
+  return form;
+}
+/* Calendario: un enlace propio que se añade una vez al calendario del móvil y se actualiza solo */
+var CALT = { loaded: false, loading: false, token: null, falta: false };
+function calUrl(token) { return String(CFG.supabaseUrl || "").replace(/\/$/, "") + "/functions/v1/calendario?t=" + token; }
+function calendarioCard() {
+  if (!SESSION || !myMusico()) return null;
+  if (!CALT.loaded && !CALT.loading) {
+    CALT.loading = true;
+    SB.from("calendario_tokens").select("token").eq("user_id", SESSION.user.id).limit(1).then(function (r) {
+      CALT.loading = false; CALT.loaded = true;
+      if (r.error) CALT.falta = /calendario_tokens|relation|schema cache/i.test(r.error.message || "");
+      else if (r.data && r.data[0]) CALT.token = r.data[0].token;
+      render();
+    });
+  }
+  var st = statusEl();
+  function nuevo(btn) {
+    var b = new Uint8Array(24); crypto.getRandomValues(b);
+    var t = Array.prototype.map.call(b, function (x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+    btn.disabled = true;
+    SB.from("calendario_tokens").upsert({ user_id: SESSION.user.id, token: t }).then(check).then(function () { CALT.token = t; render(); }, function (e) { btn.disabled = false; setStatus(st, errMsg(e), false); });
+  }
+  var cuerpo;
+  if (CALT.falta) cuerpo = h("p", { class: "status bad", text: "Falta ejecutar supabase/cumpleanos-calendario.sql en Supabase." });
+  else if (!CALT.loaded) cuerpo = h("p", { class: "muted small", text: "Cargando…" });
+  else if (!CALT.token) cuerpo = h("div", { class: "form-acts" }, h("button", { class: "btn primary small", type: "button", text: "Crear mi enlace", onclick: function (ev) { nuevo(ev.currentTarget); } }));
+  else {
+    var https = calUrl(CALT.token), webcal = https.replace(/^https?:/, "webcal:");
+    cuerpo = h("div", null,
+      h("div", { class: "form-acts cal-acts" },
+        h("a", { class: "btn primary small", href: webcal, text: "iPhone o Mac" }),
+        h("a", { class: "btn primary small", href: "https://calendar.google.com/calendar/r?cid=" + encodeURIComponent(webcal), target: "_blank", rel: "noopener", text: "Google Calendar" }),
+        h("button", { class: "btn ghost small", type: "button", text: "Copiar enlace", onclick: function () {
+          (navigator.clipboard ? navigator.clipboard.writeText(https) : Promise.reject()).then(function () { setStatus(st, "Enlace copiado.", true); }, function () { window.prompt("Copia el enlace:", https); });
+        } })),
+      h("p", { class: "muted small", text: "En Android, añádelo con «Google Calendar» (mejor desde el ordenador) y en unos minutos sale en el móvil. El enlace es solo tuyo: no lo compartas." }),
+      h("button", { class: "linkish small", type: "button", text: "Cambiar el enlace (el anterior deja de funcionar)", onclick: function (ev) { if (window.confirm("¿Cambiar el enlace? Tendrás que volver a añadir el calendario.")) nuevo(ev.currentTarget); } }));
+  }
+  return h("div", { class: "cbox cal-card" }, h("h3", { text: "📅 La agenda en tu calendario" }),
+    h("p", { class: "muted small", text: "Añade tus convocatorias al calendario del móvil una sola vez: los eventos nuevos y los cambios salen solos." }), cuerpo, st);
+}
 function appVersionCard() {
   var st = h("small", { class: "status" });
   var buscar = h("button", { class: "btn ghost small", type: "button", text: "Buscar actualización", onclick: function () {
@@ -1450,7 +1527,7 @@ function topDirectiva(crumbs) {
   TOP_SET = true;
 }
 /* ---------- Panel de la directiva con menú propio (como el de los músicos) ---------- */
-var DIR_TABS = [["inicio", "Inicio"], ["tareas", "Tareas"], ["reuniones", "Reuniones"], ["avisos", "Avisos"], ["sugerencias", "Sugerencias"], ["altas", "Altas de socio", "Altas"]];
+var DIR_TABS = [["inicio", "Inicio"], ["tareas", "Tareas"], ["reuniones", "Reuniones"], ["avisos", "Avisos"], ["sugerencias", "Sugerencias"], ["asistencia", "Asistencia"], ["altas", "Altas de socio", "Altas"]];
 function dirBadge(k) {
   var hoy = todayStr();
   if (k === "tareas") return TAREAS.list.filter(function (t) { return t.estado !== "hecha"; }).length;
@@ -1466,8 +1543,10 @@ function paginaDirectiva(sec) {
   if (!REUN.loaded && !REUN.loading) loadReuniones().then(render);
   if (!SOL.loaded && !SOL.loading) loadSolicitudes().then(render);
   if (SESSION && !PRIV.loaded && !PRIV.loading) reloadPrivate();
-  var necesitaPriv = sec === "avisos" || sec === "sugerencias";
+  var necesitaPriv = sec === "avisos" || sec === "sugerencias" || sec === "asistencia";
   var body = sec === "tareas" ? adminTareas() : sec === "reuniones" ? adminReuniones() : sec === "altas" ? adminSolicitudes()
+    : necesitaPriv && !PRIV.loaded ? h("div", { class: "empty" }, h("p", { text: "Cargando…" }))
+    : sec === "asistencia" ? informeAsistencia()
     : necesitaPriv && !PRIV.loaded ? h("div", { class: "empty" }, h("p", { text: "Cargando…" }))
     : sec === "avisos" ? areaAvisos() : sec === "sugerencias" ? areaSugerencias() : adminInicio();
   var titulo = sec === "inicio" ? "Panel de la directiva" : (DIR_TABS.filter(function (t) { return t[0] === sec; })[0] || [0, ""])[1];
@@ -1485,6 +1564,76 @@ function paginaDirectiva(sec) {
       h("div", { class: "area-main" }, h("div", { class: "wrap" },
         sec !== "inicio" ? h("div", { class: "dir-top" }, h("a", { class: "back", href: "#admin" }, icon("atras"), "Inicio")) : null,
         body)))];
+}
+/* ---------- Informe de asistencia por curso (septiembre a agosto) ---------- */
+var ASIS = { curso: null, orden: "nombre" };
+function cursoDe(fecha) { var y = Number(String(fecha).slice(0, 4)), m = Number(String(fecha).slice(5, 7)); return m >= 9 ? y : y - 1; }
+function cursoTxt(c) { return c + "-" + String(c + 1).slice(2); }
+function datosAsistencia(curso) {
+  var hoy = todayStr();
+  var evs = DATA.eventos.filter(function (e) { var p = PRIV.pase[e.id]; return e.fecha && e.fecha <= hoy && cursoDe(e.fecha) === curso && p && Object.keys(p).length; })
+    .sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; });
+  var mus = DATA.musicos.filter(function (m) { return m.user_id && tocaEnBanda(m); });
+  var filas = mus.map(function (m) {
+    var r = { m: m, ens: [0, 0], act: [0, 0], avisadas: 0 };
+    evs.forEach(function (e) {
+      if (!convocado(e, m)) return;
+      var g = tipoGrupo(e) === "ensayos" ? r.ens : r.act;
+      var esta = PRIV.pase[e.id][m.user_id] === true;
+      g[1]++; if (esta) g[0]++;
+      var a = (PRIV.asist[e.id] || {})[m.user_id];
+      if (!esta && a && a.estado === "no") r.avisadas++;
+    });
+    var tot = r.ens[1] + r.act[1];
+    r.pct = tot ? Math.round(100 * (r.ens[0] + r.act[0]) / tot) : null;
+    return r;
+  }).filter(function (r) { return r.ens[1] + r.act[1] > 0; });
+  return { evs: evs, filas: filas };
+}
+function exportarAsistencia(curso, d) {
+  var cab = ["Músico", "Formación", "Instrumento", "Ensayos (asistió)", "Ensayos (convocado)", "Actuaciones (asistió)", "Actuaciones (convocado)", "% total", "Faltas avisadas"];
+  function c(v) { v = v == null ? "" : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  var rows = d.filas.map(function (r) { return [r.m.nombre, r.m.formacion, r.m.instrumento, r.ens[0], r.ens[1], r.act[0], r.act[1], r.pct == null ? "" : r.pct, r.avisadas].map(c).join(";"); });
+  var blob = new Blob(["\ufeff" + [cab.join(";")].concat(rows).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  var a = h("a", { href: URL.createObjectURL(blob), download: "asistencia-" + cursoTxt(curso) + ".csv" });
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function informeAsistencia() {
+  var hoy = todayStr(), actual = cursoDe(hoy);
+  var cursos = {}; cursos[actual] = 1;
+  DATA.eventos.forEach(function (e) { if (e.fecha && e.fecha <= hoy && PRIV.pase[e.id]) cursos[cursoDe(e.fecha)] = 1; });
+  var lista = Object.keys(cursos).map(Number).sort(function (a, b) { return b - a; });
+  var curso = ASIS.curso != null && cursos[ASIS.curso] ? ASIS.curso : actual;
+  var d = datosAsistencia(curso);
+  var filas = d.filas.slice().sort(function (a, b) {
+    if (ASIS.orden === "pct") return (a.pct == null ? 101 : a.pct) - (b.pct == null ? 101 : b.pct) || String(a.m.nombre).localeCompare(String(b.m.nombre), "es");
+    return String(a.m.formacion).localeCompare(String(b.m.formacion), "es") || String(a.m.nombre).localeCompare(String(b.m.nombre), "es");
+  });
+  var selC = h("select", { "aria-label": "Curso" }, lista.map(function (c) { return h("option", { value: String(c), text: "Curso " + cursoTxt(c), selected: c === curso || null }); }));
+  selC.addEventListener("change", function () { ASIS.curso = Number(selC.value); render(); });
+  var selO = h("select", { "aria-label": "Ordenar" }, [["nombre", "Por formación y nombre"], ["pct", "Menos asistencia primero"]].map(function (o) { return h("option", { value: o[0], text: o[1], selected: ASIS.orden === o[0] || null }); }));
+  selO.addEventListener("change", function () { ASIS.orden = selO.value; render(); });
+  function celda(g) { return g[1] ? g[0] + " / " + g[1] : "—"; }
+  function barra(p) {
+    if (p == null) return h("span", { class: "muted", text: "—" });
+    var cls = p >= 80 ? "ok" : p >= 60 ? "medio" : "bajo";
+    return h("span", { class: "asis-pct " + cls }, h("span", { class: "asis-bar" }, h("span", { style: "width:" + p + "%" })), h("b", { text: p + " %" }));
+  }
+  var nEns = d.evs.filter(function (e) { return tipoGrupo(e) === "ensayos"; }).length;
+  return h("div", { class: "asis" },
+    h("div", { class: "ag-head" }, h("h1", { text: "Asistencia" })),
+    h("p", { class: "muted", text: "Sale de los pases de lista: solo cuentan los ensayos y eventos en los que se pasó lista, y quien no está marcado como presente cuenta como ausente. «Faltas avisadas» son las de quien había dicho «No iré»." }),
+    h("div", { class: "asis-bar-top" }, selC, selO,
+      h("span", { class: "muted small", text: d.evs.length ? d.evs.length + " con lista (" + nEns + " ensayos, " + (d.evs.length - nEns) + " actuaciones y otros)" : "" }),
+      d.filas.length ? h("button", { class: "btn ghost small", type: "button", text: "⬇ Exportar (CSV para Excel)", onclick: function () { exportarAsistencia(curso, d); } }) : null),
+    !d.filas.length ? h("div", { class: "empty" }, h("p", { text: "Todavía no se ha pasado lista en ningún ensayo ni evento de este curso." })) :
+    h("div", { class: "asis-tabla-wrap" }, h("table", { class: "asis-tabla" },
+      h("thead", null, h("tr", null, h("th", { text: "Músico" }), h("th", { text: "Ensayos" }), h("th", { text: "Actuaciones y otros" }), h("th", { text: "Total" }), h("th", { text: "Faltas avisadas" }))),
+      h("tbody", null, filas.map(function (r) {
+        return h("tr", null,
+          h("td", null, h("b", { text: r.m.nombre }), h("small", { class: "muted", text: [r.m.instrumento, r.m.formacion].filter(Boolean).join(" · ") })),
+          h("td", { text: celda(r.ens) }), h("td", { text: celda(r.act) }), h("td", null, barra(r.pct)), h("td", { text: r.avisadas ? String(r.avisadas) : "—" }));
+      })))));
 }
 /* ---------- Inicio de la directiva: lo básico a mano ---------- */
 function adminInicio() {
@@ -1822,6 +1971,7 @@ function adminCrud(col) {
       save.textContent = "Guardando…";
       return current ? DB.collection(col).doc(current.id).set(obj) : DB.collection(col).add(obj);
     }).then(function () {
+      if (current && col === "eventos") avisarCambioEvento(current, obj, current.id);
       if (current && ASSETS) imgs.forEach(function (x) {
         var now = [].concat(obj[x.f.k] || []);
         widgets[x.f.k].original.filter(function (a) { return now.indexOf(a) < 0 && isStored(a); })
@@ -2461,6 +2611,7 @@ var ICONS = {
   "d-inicio": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4.5l8 7"/><path d="M6.5 10v9.5h11V10"/><path d="M10 19.5v-5h4v5"/></svg>',
   "d-tareas": '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5.5" y="5" width="13" height="15.5" rx="2"/><path d="M9.5 3.5h5v3h-5z"/><path d="M9 12.5l2 2 4-4"/></svg>',
   "d-reuniones": '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M3 19.5c.8-3.3 3.2-5 6-5s5.2 1.7 6 5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M15.5 14.6c2.6-.3 4.8 1.3 5.5 4.4"/></svg>',
+  "d-asistencia": '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 9l1.5 1.5L12 8M8 15l1.5 1.5L12 14M14.5 9.5H17M14.5 15.5H17"/></svg>',
   "d-altas": '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="8.5" r="3.5"/><path d="M3.5 19.5c.9-3.6 3.6-5.5 6.5-5.5s5.6 1.9 6.5 5.5"/><path d="M18.5 8v6M15.5 11h6"/></svg>',
   rri: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18.5V5.5a2 2 0 0 1 2-2H19.5v14.5H6.5a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/><path d="M12 7v7.5M9 8.5h6M9 8.5l-1.5 3.2a1.6 1.6 0 0 0 3 0zM15 8.5l-1.5 3.2a1.6 1.6 0 0 0 3 0z"/></svg>',
   agenda: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
@@ -3421,6 +3572,16 @@ function bannerWidget(actual, f) {
     get: function () { return { file: file, keep: keep }; } };
 }
 // Editar un evento sin salir del Área de músicos (mismos campos que en Contenido web › Eventos)
+/* Si cambian la fecha, la hora o el lugar de un evento que aún no ha pasado, se avisa a todos los músicos */
+function avisarCambioEvento(antes, despues, id) {
+  if (!antes || !despues || !id) return;
+  var campos = [["fecha", "fecha"], ["hora", "hora"], ["hora_fin", "hora de fin"], ["lugar", "lugar"]];
+  var cambios = campos.filter(function (c) { return String(antes[c[0]] || "") !== String(despues[c[0]] || ""); }).map(function (c) { return c[1]; });
+  if (!cambios.length) return;
+  var t = todayStr();
+  if ((despues.fecha || "") < t && (antes.fecha || "") < t) return;
+  avisosFn({ action: "cambio", id: id, cambios: cambios }).then(function (d) { if (d && d.enviados) console.info("Aviso de cambio enviado a", d.personas); }, function (er) { console.warn(er.message); });
+}
 function eventoEditForm(e) {
   var S = SCHEMAS.eventos, st = statusEl(), widgets = {};
   var form = h("form", { class: "aform ev-edit-form", novalidate: true, style: "position:static" }, h("h3", { text: "Editar el evento" }));
@@ -3455,6 +3616,7 @@ function eventoEditForm(e) {
     }, Promise.resolve()); }).then(function () {
       return SB.from("contenido").update({ datos: obj }).eq("coleccion", "eventos").eq("id", e.id).then(check);
     }).then(function () {
+      avisarCambioEvento(e, obj, e.id);
       if (anteriorBanner && anteriorBanner !== obj.banner && anteriorBanner.indexOf("eventos/") === 0) SB.storage.from("fotos").remove([anteriorBanner]);
       AREA.editEv = null; FLASH = { col: "agenda", msg: "Evento guardado." };
       try { localStorage.removeItem(CACHE_KEY); } catch (er) {}
@@ -4971,7 +5133,7 @@ function areaPerfil() {
         kv("Instrumento", me && me.instrumento), kv("Voz", me && me.voz ? vocesTxt([INST.normVoz(me.voz)]) : (me ? "Todas las de tu instrumento" : "")), esProfesor(me) ? kv("Profesor/a", me.especialidad || "Sí") : null],
         IS_ADMIN || soloProfesor(me) ? null : h("p", { class: "muted small", text: "Tu instrumento y tu voz deciden qué partituras ves. Si algo no es correcto, pídeselo a la junta." }),
         musForm),
-      h("div", { class: "pf-side" }, pushSetupCard(), pushCard(false), appVersionCard(), form)));
+      h("div", { class: "pf-side" }, pushSetupCard(), pushCard(false), calendarioCard(), cumpleCard(), appVersionCard(), form)));
 }
 /* Un administrador también es músico: puede crear o cambiar su propia ficha */
 function perfilMusicoForm(me) {
