@@ -2733,7 +2733,7 @@ function areaAgenda() {
 
     groups.length ? groups.map(function (g) {
       return h("div", { class: "ag-week" },
-        h("div", { class: "ag-week-h" }, h("span", { text: semanaLabel(g.mon).toUpperCase() }), h("span", { class: "rng", text: rangoCorto(g.mon) })),
+        h("div", { class: "ag-week-h" }, h("span", { text: semanaLabel(g.mon).toUpperCase() })),
         g.items.map(function (e) { return eventCard(e, AREA.cuando !== "proximos"); }));
     }) : h("div", { class: "empty" }, h("p", { text: AREA.cuando === "proximos" ? "No hay convocatorias próximas." : "No hay eventos anteriores." })));
   return h("div", { class: "ag-layout" }, h("aside", { class: "ag-side", "aria-label": "Avisos" }, avisosSide()), main);
