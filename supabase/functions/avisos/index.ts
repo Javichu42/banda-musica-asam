@@ -8,7 +8,8 @@
 //   "encuesta" → avisa de una encuesta nueva a sus destinatarios o a los convocados de su evento
 //   "recordatorio" → recuerda un evento a los convocados que aún no han respondido (permiso «Área de músicos»)
 //   "recordatorios" → (sin sesión; lo lanza la tarea diaria de Supabase) recordatorio del mismo día
-//                     de los eventos de hoy que lo tengan activado. Solo se manda una vez por evento.
+//                     de los eventos de hoy que lo tengan activado, aviso a quien no ha respondido
+//                     a los eventos de dentro de 3 días, y cierre de las encuestas de eventos pasados.
 // Secretos: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY y, opcional, VAPID_CONTACT (mailto:…).
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -96,7 +97,26 @@ Deno.serve(async (req: Request) => {
       const { data: evRows, error: ee } = await adm.from("contenido").select("id, datos").eq("coleccion", "eventos").filter("datos->>fecha", "eq", hoy).filter("datos->>recordatorio", "eq", "si");
       if (ee) throw ee;
       const pendientes = (evRows || []).filter((r) => (r.datos as Record<string, unknown>).recordatorio_enviado !== hoy);
-      if (!pendientes.length) return json({ ok: true, eventos: 0 });
+      // Dentro de 3 días: se avisa a los convocados que todavía no han respondido (una sola vez por evento)
+      const [hy, hm, hd] = hoy.split("-").map(Number);
+      const en3 = new Date(Date.UTC(hy, hm - 1, hd + 3)).toISOString().slice(0, 10);
+      const { data: ev3Rows, error: e3 } = await adm.from("contenido").select("id, datos").eq("coleccion", "eventos").filter("datos->>fecha", "eq", en3);
+      if (e3) throw e3;
+      const pendientes3 = (ev3Rows || []).filter((r) => !(r.datos as Record<string, unknown>).aviso3_enviado);
+      // Las encuestas de eventos ya pasados se cierran solas
+      let encCerradas = 0;
+      const { data: encAbiertas } = await adm.from("encuestas").select("id, evento_id").eq("cerrada", false).not("evento_id", "is", null);
+      if (encAbiertas && encAbiertas.length) {
+        const evIds = [...new Set(encAbiertas.map((x) => String(x.evento_id)))];
+        const { data: evE } = await adm.from("contenido").select("id, datos").eq("coleccion", "eventos").in("id", evIds);
+        const pasados = new Set((evE || []).filter((r) => {
+          const d = r.datos as Record<string, unknown>;
+          return String(d.fecha_fin || d.fecha || "9999") < hoy;
+        }).map((r) => String(r.id)));
+        const cerrar = encAbiertas.filter((x) => pasados.has(String(x.evento_id))).map((x) => x.id);
+        if (cerrar.length) { await adm.from("encuestas").update({ cerrada: true }).in("id", cerrar); encCerradas = cerrar.length; }
+      }
+      if (!pendientes.length && !pendientes3.length) return json({ ok: true, eventos: 0, encuestasCerradas: encCerradas });
       const { data: musRows } = await adm.from("contenido").select("datos").eq("coleccion", "musicos");
       const mus: Musico[] = (musRows || []).map((r) => r.datos as Musico).filter((m) => m && m.user_id);
       const resumen = [];
@@ -110,7 +130,17 @@ Deno.serve(async (req: Request) => {
         const r = await enviarATodos(adm, quien, { title: "⏰ Hoy: " + (e.titulo || "convocatoria").slice(0, 100), body: ((e.hora ? "A las " + e.hora : "Hoy") + (e.lugar ? " · " + e.lugar : "") + ". Toca para ver los detalles.").slice(0, 240), url: "/#musicos-evento~" + e.id, tag: "recordatorio-" + e.id });
         resumen.push({ id: e.id, ...r });
       }
-      return json({ ok: true, eventos: resumen.length, resumen });
+      for (const row of pendientes3) {
+        const e = { id: row.id, ...(row.datos as Evento) } as Evento;
+        await adm.from("contenido").update({ datos: { ...(row.datos as Record<string, unknown>), aviso3_enviado: hoy } }).eq("coleccion", "eventos").eq("id", row.id);
+        const { data: as } = await adm.from("asistencias").select("user_id").eq("evento_id", row.id);
+        const respondido = new Set((as || []).map((a) => String(a.user_id)));
+        const quien = mus.filter((m) => convocado(e, m) && !respondido.has(String(m.user_id))).map((m) => String(m.user_id));
+        const cuando = fechaLarga(e.fecha) + (e.hora ? " a las " + e.hora : "");
+        const r = await enviarATodos(adm, quien, { title: ("⏰ ¿Vas a ir? " + (e.titulo || "")).slice(0, 120), body: ("Todavía no has respondido. " + cuando + (e.lugar ? " · " + e.lugar : "") + ". Toca para responder.").slice(0, 240), url: "/#musicos-evento~" + e.id, tag: "pregunta-" + e.id });
+        resumen.push({ id: e.id, a3dias: true, ...r });
+      }
+      return json({ ok: true, eventos: resumen.length, encuestasCerradas: encCerradas, resumen });
     }
 
     const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
