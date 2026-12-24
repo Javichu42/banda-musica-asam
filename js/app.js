@@ -1425,7 +1425,8 @@ PAGES.admin = function (tab) {
     var c = document.querySelector(".edit-tabs .wrap"), act = c && c.querySelector('[aria-current="page"]');
     if (c && act && c.scrollWidth > c.clientWidth) { var rc = c.getBoundingClientRect(), ra = act.getBoundingClientRect(); c.scrollLeft += (ra.left - rc.left) - (rc.width - ra.width) / 2; }
   }, 0);
-  return [headSize(pageHead("Directiva", esWeb ? "Contenido de la web" : "Edición", null, "negra"), "head-compact"),
+  // Sin la cabecera con el pentagrama: se ve como una app (el sitio ya lo dice la barra de arriba)
+  return [null,
     h("section", { class: "area-app edit-app" },
       h("nav", { class: "area-tabs edit-tabs", "aria-label": "Secciones de edición" }, h("div", { class: "wrap" }, barra.map(function (t) {
         return h("a", { href: t[2], "aria-current": t[0] === actualJ ? "page" : null }, icon(t[3]), h("span", { class: "t-label", text: t[1] }));
@@ -1471,7 +1472,8 @@ function paginaDirectiva(sec) {
     : sec === "avisos" ? areaAvisos() : sec === "sugerencias" ? areaSugerencias() : adminInicio();
   var titulo = sec === "inicio" ? "Panel de la directiva" : (DIR_TABS.filter(function (t) { return t[0] === sec; })[0] || [0, ""])[1];
   topDirectiva(sec === "inicio" ? [] : [[null, titulo]]);
-  return [headSize(pageHead("Directiva", titulo, null, "negra"), "head-compact"),
+  // Sin la cabecera con el pentagrama: se ve como una app (el sitio ya lo dice la barra de arriba)
+  return [null,
     h("section", { class: "area-app dir-app" },
       h("nav", { class: "area-tabs", "aria-label": "Secciones de la directiva" }, h("div", { class: "wrap" }, DIR_TABS.map(function (t) {
         var n = dirBadge(t[0]);
