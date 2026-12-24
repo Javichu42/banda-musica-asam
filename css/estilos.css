@@ -2364,3 +2364,9 @@ button.pin-av { cursor: zoom-in; }
   .alist .aitem > .acts { flex: 1 1 100%; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
   .alist .aitem > .acts > * { flex: 0 1 auto; }
 }
+/* Formularios: nada se sale del recuadro en el móvil (el selector de archivos era lo que lo estiraba) */
+.aform, .admin-grid > * { min-width: 0; }
+.aform > *, .aform .field, .aform .drop { min-width: 0; max-width: 100%; box-sizing: border-box; }
+.aform input, .aform select, .aform textarea { max-width: 100%; box-sizing: border-box; }
+.aform input[type="file"] { width: 100%; font-size: .85rem; }
+.drop { overflow: hidden; }
