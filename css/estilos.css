@@ -2348,3 +2348,7 @@ button.pin-av { cursor: zoom-in; }
 @media (max-width: 420px) { .chips.ag-tipos > * { padding-left: 9px; padding-right: 9px; } }
 @media (max-width: 380px) { .chips.ag-tipos { gap: 4px; } .chips.ag-tipos > * { padding-left: 7px; padding-right: 7px; } }
 @media (min-width: 761px) { .chips.ag-tipos > * { flex: 0 0 auto; padding-left: 16px; padding-right: 16px; } }
+/* Tipos de la Agenda: letra un poco más grande */
+.chips.ag-tipos > * { font-size: 1rem; }
+@media (max-width: 420px) { .chips.ag-tipos > * { font-size: .88rem; } }
+@media (max-width: 380px) { .chips.ag-tipos > * { font-size: .82rem; padding-left: 6px; padding-right: 6px; } }
