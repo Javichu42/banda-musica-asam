@@ -3207,12 +3207,12 @@ function avatarStack(list) {
 }
 function eventCard(e, past) {
   var ans = myAnswer(e.id), me = myMusico(), conf = confirmados(e);
-  var card = h("article", { class: "ev-card tipo-" + tipoGrupo(e) + (ans ? " mine-" + ans.estado : "") + (past ? " past" : "") + (e.publico === "no" ? " interno" : ""), id: "ev-" + e.id });
+  var card = h("article", { class: "ev-card tipo-" + tipoGrupo(e) + (ans ? " mine-" + ans.estado : "") + (past ? " past" : "") + (e.publico === "no" && esDirectiva() ? " interno" : ""), id: "ev-" + e.id });
   // Si el evento tiene banner, se ve de fondo (oscurecido para que se lea el texto)
   var link = h("a", { class: "ev-link" + (e.banner ? " con-banner" : ""), href: "#musicos-evento~" + e.id, style: e.banner ? "--ban:url('" + String(new URL(blobUrl(e.banner), location.href).href).replace(/'/g, "%27") + "')" : null },
     h("span", { class: "ev-when", text: fechaLarga(e).toUpperCase() }),
     h("h3", { text: e.titulo }),
-    h("span", { class: "ev-where" }, e.lugar || "", e.publico === "no" ? h("span", { class: "tag-int", text: "Interno" }) : null, e.formacion ? h("span", { class: "tag-form", text: e.formacion === "Asociación" ? "Todos" : e.formacion }) : null));
+    h("span", { class: "ev-where" }, e.lugar || "", e.publico === "no" && esDirectiva() ? h("span", { class: "tag-int", text: "Interno" }) : null, e.formacion ? h("span", { class: "tag-form", text: e.formacion === "Asociación" ? "Todos" : e.formacion }) : null));
   var foot = h("div", { class: "ev-foot" },
     h("div", { class: "ev-who" }, conf.length ? avatarStack(conf) : null, h("span", { class: "who-txt", text: conf.length ? nombresTxt(conf) : (past ? "" : "Nadie ha confirmado todavía") })));
   if (me && !past) add(foot, rsvpControl(e, ans, "card"));
@@ -3304,7 +3304,7 @@ function areaEvento(e, tab) {
     h("a", { class: "back", href: "#musicos-agenda" }, icon("atras"), "Agenda"),
     bannerEvento(e),
     h("div", { class: "evd-head tipo-" + tipoGrupo(e) },
-      h("span", { class: "evd-tipo", text: (e.tipo || "Concierto") + (e.publico === "no" ? " · interno" : "") }),
+      h("span", { class: "evd-tipo", text: (e.tipo || "Concierto") + (e.publico === "no" && esDirectiva() ? " · interno" : "") }),
       h("h1", { text: e.titulo }),
       h("p", { class: "evd-when", text: fechaLarga(e).replace(/^./, function (c) { return c.toUpperCase(); }) })),
     h("nav", { class: "subtabs", "aria-label": "Partes del evento" }, tabs.map(function (t) {
