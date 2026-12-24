@@ -2727,7 +2727,7 @@ function areaAgenda() {
     weekStrip(all),
     h("div", { class: "chips ag-tipos", role: "group", "aria-label": "Filtrar por tipo" }, [["todos", "Todos"], ["actuaciones", "Actuaciones"], ["ensayos", "Ensayos"], ["otros", "Otros"]].map(function (o) {
       return h("button", { type: "button", class: "chip", "aria-pressed": AREA.tipo === o[0] ? "true" : "false", onclick: function () { AREA.tipo = o[0]; render(); } },
-        o[1], counts[o[0]] ? h("span", { class: "chip-n", text: String(counts[o[0]]) }) : null);
+        o[1]);
     })),
     pend.length && AREA.cuando === "proximos" ? h("p", { class: "ag-pend" }, icon("duda"), pend.length === 1 ? "Tienes 1 convocatoria sin responder." : "Tienes " + pend.length + " convocatorias sin responder.") : null,
 

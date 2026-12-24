@@ -2338,3 +2338,7 @@ button.pin-av { cursor: zoom-in; }
 .agenda > .ag-pend { margin: 0 0 0; }
 .agenda > .ag-pend + .ag-week { margin-top: 12px; }
 @media (max-width: 380px) { .chips.ag-tipos > * { font-size: .66rem; } }
+/* Tipos de la Agenda sin números y con la letra un poco más grande */
+.chips.ag-tipos > * { font-size: .9rem; padding-top: 9px; padding-bottom: 9px; }
+@media (max-width: 420px) { .chips.ag-tipos > * { font-size: .8rem; } }
+@media (max-width: 380px) { .chips.ag-tipos > * { font-size: .74rem; letter-spacing: -.01em; padding-left: 1px; padding-right: 1px; } }
