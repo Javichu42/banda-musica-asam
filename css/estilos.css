@@ -2357,3 +2357,10 @@ button.pin-av { cursor: zoom-in; }
 @media (min-width: 1100px) { .ini-layout .ini-hero-img { height: 190px; } }
 @media (max-width: 560px) { .ini-hero-img { height: 120px; } }
 .ini-hero-link > .ini-hero-txt:first-child { padding-top: 26px; }
+/* Listas de Contenido web en el móvil: los botones bajan a otra línea para que el texto tenga sitio */
+@media (max-width: 640px) {
+  .alist .aitem { flex-wrap: wrap; }
+  .alist .aitem > .t { flex: 1 1 calc(100% - 70px) !important; min-width: 0; }
+  .alist .aitem > .acts { flex: 1 1 100%; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+  .alist .aitem > .acts > * { flex: 0 1 auto; }
+}
