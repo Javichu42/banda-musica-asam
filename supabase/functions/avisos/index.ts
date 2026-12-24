@@ -5,6 +5,7 @@
 //   "evento"  → avisa a los convocados de uno o varios eventos nuevos (permiso «Área de músicos»)
 //   "anuncio" → avisa de un anuncio nuevo a sus destinatarios (cualquier miembro de la directiva)
 //   "sancion" → avisa a la persona sancionada (permiso «Reglamento y sanciones»)
+//   "encuesta" → avisa de una encuesta nueva a sus destinatarios o a los convocados de su evento
 //   "recordatorio" → recuerda un evento a los convocados que aún no han respondido (permiso «Área de músicos»)
 //   "recordatorios" → (sin sesión; lo lanza la tarea diaria de Supabase) recordatorio del mismo día
 //                     de los eventos de hoy que lo tengan activado. Solo se manda una vez por evento.
@@ -196,6 +197,29 @@ Deno.serve(async (req: Request) => {
       const d = a.datos as { titulo?: string; texto?: string; destinatarios?: string };
       const quien = musicos.filter((m) => paraAnuncio(d.destinatarios || "Todos", m) && m.user_id !== ud.user.id).map((m) => String(m.user_id));
       const r = await enviarA(quien, { title: "📣 " + (d.titulo || "Nuevo aviso").slice(0, 110), body: (d.texto || "Toca para leerlo.").slice(0, 240), url: "/#musicos-avisos", tag: "anuncio-" + a.id });
+      return json({ ok: true, ...r });
+    }
+
+    // ---------- Encuesta nueva: a sus destinatarios (o a los convocados del evento) ----------
+    if (body.action === "encuesta") {
+      const { data: puede } = await userClient.rpc("puede_encuestas");
+      if (puede !== true) return json({ error: "Tu cargo no puede crear encuestas." }, 403);
+      const { data: er, error: ee } = await admin.from("encuestas").select("id, pregunta, evento_id, destinatarios").eq("id", String(body.id || "")).limit(1);
+      if (ee) throw ee;
+      const enc = er && er[0];
+      if (!enc) return json({ error: "No se encuentra la encuesta." }, 404);
+      let quien: string[];
+      let donde = "";
+      if (enc.evento_id) {
+        const { data: evRows } = await admin.from("contenido").select("id, datos").eq("coleccion", "eventos").eq("id", String(enc.evento_id)).limit(1);
+        const row = evRows && evRows[0];
+        const e = row ? { id: row.id, ...(row.datos as Evento) } as Evento : { id: String(enc.evento_id) } as Evento;
+        donde = e.titulo ? " (" + e.titulo + ")" : "";
+        quien = musicos.filter((m) => convocado(e, m) && m.user_id !== ud.user.id).map((m) => String(m.user_id));
+      } else {
+        quien = musicos.filter((m) => paraAnuncio(enc.destinatarios || "Todos", m) && m.user_id !== ud.user.id).map((m) => String(m.user_id));
+      }
+      const r = await enviarA(quien, { title: ("📊 Encuesta nueva" + donde).slice(0, 120), body: (String(enc.pregunta || "") + " Toca para responder.").slice(0, 240), url: enc.evento_id ? "/#musicos-evento~" + enc.evento_id : "/#musicos-avisos", tag: "encuesta-" + enc.id });
       return json({ ok: true, ...r });
     }
 

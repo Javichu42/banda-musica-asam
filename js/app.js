@@ -4382,12 +4382,14 @@ function encuestaForm(eventoId, alCerrar) {
   var evSel = h("select", { id: "enc-ev" }, h("option", { value: "", text: "Ninguno (encuesta general)" }), prox.map(function (e) { return h("option", { value: e.id, text: e.titulo + " · " + fechaIni(e), selected: e.id === eventoId || null }); }));
   var dest = h("select", { id: "enc-dest" }, ["Todos", "Banda", "Bandín", "Profesorado"].map(function (d) { return h("option", { value: d, text: d === "Todos" ? "Todos" : "Solo " + d }); }));
   var destF = h("div", { class: "field" }, h("label", { for: "enc-dest", text: "Para" }), dest, h("small", { text: "Si la encuesta es de un evento, la ven sus convocados." }));
+  var avisarCb = h("input", { type: "checkbox", id: "enc-avisar", checked: true });
   var btn = h("button", { class: "btn primary", type: "submit", text: "Crear encuesta" });
   var form = h("form", { class: "aform enc-form", novalidate: true, style: "position:static" }, h("h3", { text: "Nueva encuesta" }),
     h("div", { class: "field" }, h("label", { for: "enc-preg", text: "Pregunta *" }), preg),
     h("div", { class: "field" }, h("label", { for: "enc-ops", text: "Opciones *" }), ops, h("small", { text: "Una por línea (al menos dos)." })),
     h("label", { class: "check", for: "enc-multi" }, multi, " Se pueden marcar varias opciones"),
     h("div", { class: "field" }, h("label", { for: "enc-ev", text: "Evento" }), evSel), destF,
+    h("label", { class: "check notif-check", for: "enc-avisar" }, avisarCb, h("span", null, h("b", { text: "🔔 Avisar al móvil" }), h("small", { text: " A quien tenga los avisos activados." }))),
     h("div", { class: "form-acts" }, btn, alCerrar ? h("button", { class: "btn ghost", type: "button", text: "Cancelar", onclick: alCerrar }) : null), st);
   function verDest() { destF.hidden = !!evSel.value; } evSel.addEventListener("change", verDest); verDest();
   form.addEventListener("submit", function (ev) {
@@ -4396,8 +4398,12 @@ function encuestaForm(eventoId, alCerrar) {
     if (!preg.value.trim()) { setStatus(st, "Escribe la pregunta.", false); return; }
     if (lista.length < 2) { setStatus(st, "Pon al menos dos opciones.", false); return; }
     btn.disabled = true; btn.textContent = "Creando…";
-    SB.from("encuestas").insert({ pregunta: preg.value.trim(), opciones: lista, multiple: multi.checked, evento_id: evSel.value || null, destinatarios: evSel.value ? "Todos" : dest.value, autor: displayName() }).then(check)
-      .then(function () { AREA.nuevaEnc = null; return reloadPrivate(); }, function (e) { btn.disabled = false; btn.textContent = "Crear encuesta"; setStatus(st, /encuestas|relation|schema cache/i.test((e && e.message) || "") ? "Falta ejecutar supabase/encuestas.sql en Supabase." : errMsg(e), false); });
+    SB.from("encuestas").insert({ pregunta: preg.value.trim(), opciones: lista, multiple: multi.checked, evento_id: evSel.value || null, destinatarios: evSel.value ? "Todos" : dest.value, autor: displayName() }).select("id").then(check)
+      .then(function (res) {
+        var nid = res && res.data && res.data[0] && res.data[0].id;
+        if (nid && avisarCb.checked) avisosFn({ action: "encuesta", id: nid }).then(function (d) { if (d && d.enviados) console.info("Aviso enviado a", d.personas); }, function (e) { console.warn(e.message); });
+        AREA.nuevaEnc = null; return reloadPrivate();
+      }, function (e) { btn.disabled = false; btn.textContent = "Crear encuesta"; setStatus(st, /encuestas|relation|schema cache/i.test((e && e.message) || "") ? "Falta ejecutar supabase/encuestas.sql en Supabase." : errMsg(e), false); });
   });
   return form;
 }
