@@ -2644,3 +2644,11 @@ body.in-area .tag-int, body.in-area .tag-form, body.in-area .pill, body.in-area 
   .ini-hero-foot { background: none !important; }
   body.in-area .ag-pend { border-radius: 6px; }
 }
+/* Inicio en el móvil: la línea de los conciertos y los separadores de semana, rectos */
+@media (max-width: 760px) {
+  body.in-area .ini-weeks .ini-row, body.in-area .ini-weeks .ini-row + .ini-row, body.in-area .ini-week .ini-row.tipo-actuaciones, body.in-area .ini-week .ini-row.tipo-otros { border-radius: 0; }
+  body.in-area .ini-weeks > .ini-week { border-radius: 0; }
+  body.in-area .ini-weeks .ini-pill { border-radius: 0 !important; }
+  body.in-area .ini-weeks .ini-row.tipo-actuaciones { box-shadow: none; position: relative; }
+  body.in-area .ini-weeks .ini-row.tipo-actuaciones::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 3px 3px 0; background: var(--tc); }
+}
