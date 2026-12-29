@@ -1098,6 +1098,7 @@ window.ASAM_AST = {
   ],
   /* Textos que se quedan igual en asturiano (nombres, códigos, textos legales…). Solo los usa tools/faltan-ast.js */
   igual: [
+    "Responder",
     "Día",
     "Mes",
     "iPhone o Mac",

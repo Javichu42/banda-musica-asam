@@ -2874,13 +2874,14 @@ function areaInicio() {
     encuestasPendientes().length ? h("a", { class: "ag-pend ini-pend", href: "#musicos-avisos" }, icon("duda"), encuestasPendientes().length === 1 ? "Tienes 1 encuesta sin responder." : "Tienes " + encuestasPendientes().length + " encuestas sin responder.") : null,
     pend.length ? h("a", { class: "ag-pend ini-pend", href: "#musicos-agenda" }, icon("duda"), pend.length === 1 ? "Tienes 1 convocatoria sin responder." : "Tienes " + pend.length + " convocatorias sin responder.") : null,
     hero,
-    semanas.map(function (g) {
-      var sun = addDays(g.mon, 6);
-      var txt = "Semana del " + g.mon.getDate() + (g.mon.getMonth() !== sun.getMonth() ? " " + MES_CORTO[g.mon.getMonth()] : "") + " al " + sun.getDate() + " " + MES_CORTO[sun.getMonth()];
-      return h("section", { class: "ini-card ini-week" }, h("span", { class: "ini-pill", text: txt }), h("div", { class: "ini-rows" }, g.items.map(fila)));
-    }),
-    !prox.length ? h("div", { class: "empty" }, h("p", { text: "No hay convocatorias próximas." })) : null,
-    h("div", { class: "ini-more" }, h("a", { class: "btn ghost small", href: "#musicos-agenda", text: "Ver toda la agenda" }))));
+    h("div", { class: "ini-weeks" },
+      semanas.map(function (g) {
+        var sun = addDays(g.mon, 6);
+        var txt = "Semana del " + g.mon.getDate() + (g.mon.getMonth() !== sun.getMonth() ? " " + MES_CORTO[g.mon.getMonth()] : "") + " al " + sun.getDate() + " " + MES_CORTO[sun.getMonth()];
+        return h("section", { class: "ini-card ini-week" }, h("span", { class: "ini-pill", text: txt }), h("div", { class: "ini-rows" }, g.items.map(fila)));
+      }),
+      !prox.length ? h("div", { class: "empty" }, h("p", { text: "No hay convocatorias próximas." })) : null,
+      h("div", { class: "ini-more" }, h("a", { class: "btn ghost small", href: "#musicos-agenda" }, h("span", { text: "Ver toda la agenda" }), h("span", { class: "ini-more-arr", "aria-hidden": "true", text: "→" }))))));
 }
 function areaAgenda() {
   var t = todayStr(), all = areaEvents();
@@ -3410,22 +3411,32 @@ function eventCard(e, past) {
   add(card, link, foot);
   return card;
 }
+var CHEV = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+// Botón con desplegable: «Iré ▾» si ya respondió o «Responder ▾» si no (en el móvil sustituye a los tres botones redondos)
+function rsvpPill(e, ans) {
+  var box = h("div", { class: "rsvp-done" + (ans ? "" : " rsvp-pend") });
+  var pill = h("button", { type: "button", class: "ans-pill ans-" + (ans ? ans.estado : "pend"), "aria-haspopup": "true", "aria-expanded": "false", title: ans ? "Cambiar respuesta" : "Responder" },
+    ans ? icon(ans.estado) : null, h("span", { class: "ans-txt", text: ans ? ESTADO_CORTO[ans.estado] : "Responder" }), h("span", { class: "ans-chev", html: CHEV }));
+  var menu = h("div", { class: "ans-menu", hidden: true }, ["si", "duda", "no"].filter(function (k) { return !ans || k !== ans.estado; }).map(function (k) {
+    return h("button", { type: "button", class: "ans-opt ans-" + k, onclick: function (ev) { ev.stopPropagation(); menu.hidden = true; setRSVP(e.id, k, ans ? ans.motivo : null, ev.currentTarget); } }, icon(k), ESTADOS[k]);
+  }));
+  pill.addEventListener("click", function (ev) {
+    ev.stopPropagation();
+    var open = menu.hidden;
+    Array.prototype.forEach.call(document.querySelectorAll(".ans-menu:not([hidden])"), function (m) { m.hidden = true; });
+    menu.hidden = !open; pill.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  add(box, pill, menu);
+  return box;
+}
 function rsvpControl(e, ans, mode) {
-  if (ans && mode === "card") {
-    var box = h("div", { class: "rsvp-done" });
-    var pill = h("button", { type: "button", class: "ans-pill ans-" + ans.estado, "aria-haspopup": "true", "aria-expanded": "false", title: "Cambiar respuesta" },
-      icon(ans.estado), ESTADO_CORTO[ans.estado].toUpperCase());
-    var menu = h("div", { class: "ans-menu", hidden: true }, ["si", "duda", "no"].filter(function (k) { return k !== ans.estado; }).map(function (k) {
-      return h("button", { type: "button", class: "ans-opt ans-" + k, onclick: function (ev) { ev.stopPropagation(); setRSVP(e.id, k, ans.motivo, ev.currentTarget); } }, icon(k), ESTADOS[k]);
-    }));
-    pill.addEventListener("click", function (ev) { ev.stopPropagation(); var open = menu.hidden; menu.hidden = !open; pill.setAttribute("aria-expanded", open ? "true" : "false"); });
-    add(box, pill, menu);
-    return box;
-  }
-  return h("div", { class: "rsvp-round", role: "group", "aria-label": "¿Vas a ir?" },
+  if (ans && mode === "card") return rsvpPill(e, ans);
+  var round = h("div", { class: "rsvp-round", role: "group", "aria-label": "¿Vas a ir?" },
     h("button", { type: "button", class: "rb rb-no", "aria-label": "No asistiré", title: "No asistiré", onclick: function (ev) { setRSVP(e.id, "no", null, ev.currentTarget); } }, icon("no")),
     h("button", { type: "button", class: "rb rb-duda", "aria-label": "Duda", title: "Duda", onclick: function (ev) { setRSVP(e.id, "duda", null, ev.currentTarget); } }, icon("duda")),
     h("button", { type: "button", class: "rb rb-si", "aria-label": "Asistiré", title: "Asistiré", onclick: function (ev) { setRSVP(e.id, "si", null, ev.currentTarget); } }, icon("si")));
+  if (mode !== "card") return round;
+  return h("div", { class: "rsvp-both" }, round, rsvpPill(e, null));
 }
 document.addEventListener("click", function () { Array.prototype.forEach.call(document.querySelectorAll(".ans-menu:not([hidden])"), function (m) { m.hidden = true; }); });
 // Al decir «No iré» se pide el motivo (para que la dirección sepa por qué)
